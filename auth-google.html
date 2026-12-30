@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar con Google — Benito Car Wash</title>
+<style>
+body{margin:0;font-family:Roboto,system-ui,Arial,sans-serif;background:#eef2f7;color:#0f1c2e;
+display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
+.card{background:#fff;border:1px solid #e2e9f2;border-radius:20px;padding:28px 24px;max-width:380px;width:100%;
+text-align:center;box-shadow:0 8px 24px -12px rgba(10,21,38,.18)}
+h1{font-size:21px;margin:0 0 8px} p{color:#5c6d84;line-height:1.55;font-size:15px}
+button{width:100%;border:1.5px solid #ccd8e8;background:#fff;border-radius:14px;padding:15px;
+font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
+#msg{min-height:22px}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Benito Car Wash</h1>
+  <p>Entra con tu cuenta de Google para ligar tu tarjeta de sellos y tus citas a tu cuenta.</p>
+  <button id="btn">Entrar con Google</button>
+  <p id="msg"></p>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script>
+firebase.initializeApp({
+  apiKey: "AIzaSyBVSJFZgWChnquUTWqTcYfoUIvNELUg2rI",
+  authDomain: "car-wash-detailing-benito.firebaseapp.com",
+  projectId: "car-wash-detailing-benito"
+});
+var msg = document.getElementById("msg");
+function backToApp(user) {
+  user.getIdToken().then(function (idToken) {
+    msg.textContent = "Listo, regresando a la app…";
+    location.href = "benitocarwash://auth?idToken=" + encodeURIComponent(idToken);
+  }).catch(function () {
+    msg.textContent = "No se pudo completar el acceso. Inténtalo otra vez.";
+  });
+}
+firebase.auth().getRedirectResult().then(function (result) {
+  if (result && result.user) backToApp(result.user);
+}).catch(function () {
+  msg.textContent = "No se pudo completar el acceso. Inténtalo otra vez.";
+});
+document.getElementById("btn").onclick = function () {
+  msg.textContent = "Abriendo Google…";
+  var provider = new firebase.auth.GoogleAuthProvider();
+  firebase.auth().signInWithRedirect(provider);
+};
+</script>
+</body>
+</html>
