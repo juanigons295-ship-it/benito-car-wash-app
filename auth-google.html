@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache">
 <title>Entrar con Google — Benito Car Wash</title>
 <style>
 body{margin:0;font-family:Roboto,system-ui,Arial,sans-serif;background:#eef2f7;color:#0f1c2e;
@@ -11,9 +12,13 @@ display:flex;min-height:100vh;align-items:center;justify-content:center;padding:
 text-align:center;box-shadow:0 8px 24px -12px rgba(10,21,38,.18)}
 h1{font-size:21px;margin:0 0 8px} p{color:#5c6d84;line-height:1.55;font-size:15px}
 button{width:100%;border:1.5px solid #ccd8e8;background:#fff;border-radius:14px;padding:15px;
-font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
-#back{display:none;background:#0b7ea4;border-color:#0b7ea4;color:#fff;margin-top:12px}
-#msg{min-height:22px}
+font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:10px}
+#back{display:none;background:#0b7ea4;border-color:#0b7ea4;color:#fff}
+#alt{display:none;color:#0b7ea4}
+#msg{min-height:22px;font-weight:600;color:#0f1c2e}
+#log{text-align:left;font-size:12px;color:#5c6d84;background:#f4f7fb;border-radius:10px;
+padding:10px 12px;white-space:pre-line;word-break:break-word}
+.ver{font-size:11px;color:#93a5bb;margin-top:14px}
 </style>
 </head>
 <body>
@@ -21,8 +26,11 @@ font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
   <h1>Benito Car Wash</h1>
   <p>Entra con tu cuenta de Google para ligar tu tarjeta de sellos y tus citas a tu cuenta.</p>
   <button id="btn">Entrar con Google</button>
+  <button id="alt">Intentar de otra forma</button>
   <button id="back">Volver a la app</button>
-  <p id="msg"></p>
+  <p id="msg">Preparando…</p>
+  <div id="log"></div>
+  <div class="ver">Página de acceso · versión 3</div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -32,47 +40,74 @@ firebase.initializeApp({
   authDomain: "car-wash-detailing-benito.firebaseapp.com",
   projectId: "car-wash-detailing-benito"
 });
-var msg = document.getElementById("msg");
-var btn = document.getElementById("btn");
-var back = document.getElementById("back");
-var done = false;
-function backToApp(user) {
-  if (done) return;
-  user.getIdToken().then(function (idToken) {
-    done = true;
-    var url = "benitocarwash://auth?idToken=" + encodeURIComponent(idToken);
-    msg.textContent = "Listo, ya entraste. Toca Volver a la app.";
-    btn.style.display = "none";
-    back.style.display = "block";
-    back.onclick = function () { location.href = url; };
-    location.href = url;
-  }).catch(function () {
-    msg.textContent = "No se pudo completar el acceso. Inténtalo otra vez.";
-  });
+var msg=document.getElementById("msg"),btn=document.getElementById("btn"),
+    alt=document.getElementById("alt"),back=document.getElementById("back"),
+    logEl=document.getElementById("log"),done=false,started=false;
+function log(t){var d=new Date();
+  logEl.textContent+=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+":"+("0"+d.getSeconds()).slice(-2)+" "+t+"\n";}
+function backToApp(user){
+  if(done||!user)return; done=true;
+  log("Cuenta detectada: "+(user.email||user.uid));
+  var rt=user.refreshToken||"";
+  var url="benitocarwash://auth?refreshToken="+encodeURIComponent(rt)
+    +"&uid="+encodeURIComponent(user.uid||"")
+    +"&email="+encodeURIComponent(user.email||"")
+    +"&name="+encodeURIComponent(user.displayName||"");
+  msg.textContent="Listo, ya entraste. Toca Volver a la app.";
+  btn.style.display="none"; alt.style.display="none"; back.style.display="block";
+  back.onclick=function(){log("Regresando a la app…");location.href=url;};
+  setTimeout(function(){location.href=url;},600);
 }
-function fail(e) {
-  var code = (e && e.code) || "";
-  if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
-    msg.textContent = "Se cerró la ventana de Google. Toca Entrar con Google otra vez.";
-  } else if (code === "auth/popup-blocked") {
-    msg.textContent = "Abriendo Google…";
-    firebase.auth().signInWithRedirect(new firebase.auth.GoogleAuthProvider());
-  } else {
-    msg.textContent = "No se pudo completar el acceso. Inténtalo otra vez.";
+function fail(e,where){
+  var code=(e&&e.code)||"sin-codigo";
+  log("Error ("+where+"): "+code);
+  if(code==="auth/popup-closed-by-user"||code==="auth/cancelled-popup-request"){
+    msg.textContent="Se cerró la ventana de Google. Toca Entrar con Google otra vez.";
+  }else if(code==="auth/popup-blocked"){
+    msg.textContent="El navegador bloqueó la ventana. Toca Intentar de otra forma.";
+    alt.style.display="block";
+  }else if(code==="auth/unauthorized-domain"){
+    msg.textContent="Este dominio no está autorizado en Firebase ("+code+"). Avísale al negocio.";
+  }else{
+    msg.textContent="No se pudo completar el acceso ("+code+"). Toca Intentar de otra forma.";
+    alt.style.display="block";
   }
+  btn.disabled=false;
 }
-firebase.auth().getRedirectResult().then(function (result) {
-  if (result && result.user) backToApp(result.user);
-}).catch(fail);
-firebase.auth().onAuthStateChanged(function (user) {
-  if (user) backToApp(user);
+log("Página versión 3 cargada.");
+firebase.auth().onAuthStateChanged(function(user){
+  if(user){log("Sesión encontrada.");backToApp(user);}
+  else if(!started){msg.textContent="Toca Entrar con Google y elige tu cuenta.";log("Sin sesión todavía.");}
 });
-btn.onclick = function () {
-  msg.textContent = "Abriendo Google…";
-  var provider = new firebase.auth.GoogleAuthProvider();
-  firebase.auth().signInWithPopup(provider).then(function (result) {
-    if (result && result.user) backToApp(result.user);
-  }).catch(fail);
+firebase.auth().getRedirectResult().then(function(r){
+  if(r&&r.user){log("Regreso de Google recibido.");backToApp(r.user);}
+}).catch(function(e){fail(e,"regreso");});
+btn.onclick=function(){
+  started=true;btn.disabled=true;
+  msg.textContent="Abriendo Google… elige tu cuenta.";
+  log("Tocaste Entrar con Google. Abriendo ventana…");
+  var provider=new firebase.auth.GoogleAuthProvider();
+  provider.setCustomParameters({prompt:"select_account"});
+  var settled=false;
+  setTimeout(function(){
+    if(!settled&&!done){
+      log("La ventana no respondió en 25 segundos.");
+      msg.textContent="Google no respondió. Toca Intentar de otra forma.";
+      alt.style.display="block";btn.disabled=false;
+    }
+  },25000);
+  firebase.auth().signInWithPopup(provider).then(function(r){
+    settled=true;log("Ventana de Google terminó.");
+    if(r&&r.user)backToApp(r.user);
+  }).catch(function(e){settled=true;fail(e,"ventana");});
+};
+alt.onclick=function(){
+  started=true;
+  msg.textContent="Abriendo Google de otra forma…";
+  log("Intentando con redirección completa…");
+  var provider=new firebase.auth.GoogleAuthProvider();
+  provider.setCustomParameters({prompt:"select_account"});
+  firebase.auth().signInWithRedirect(provider).catch(function(e){fail(e,"redirección");});
 };
 </script>
 </body>
