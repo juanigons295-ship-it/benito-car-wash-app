@@ -165,7 +165,7 @@ nav button.on{color:#e11d63}nav button.on svg{stroke:#e11d63}nav button{position
     <div class="wdrops"><span style="background:linear-gradient(150deg,#00d4f5,#2563eb)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c3.4 4.3 6.2 7.9 6.2 11.2a6.2 6.2 0 1 1-12.4 0C5.8 10.9 8.6 7.3 12 3z"/></svg></span><span style="background:linear-gradient(150deg,#37c978,#0d9d6c)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c3.4 4.3 6.2 7.9 6.2 11.2a6.2 6.2 0 1 1-12.4 0C5.8 10.9 8.6 7.3 12 3z"/></svg></span><span style="background:linear-gradient(150deg,#ffb800,#ff7a1a)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c3.4 4.3 6.2 7.9 6.2 11.2a6.2 6.2 0 1 1-12.4 0C5.8 10.9 8.6 7.3 12 3z"/></svg></span><span style="background:linear-gradient(150deg,#ff2e63,#c2185b)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c3.4 4.3 6.2 7.9 6.2 11.2a6.2 6.2 0 1 1-12.4 0C5.8 10.9 8.6 7.3 12 3z"/></svg></span><span style="background:linear-gradient(150deg,#a855f7,#6d28d9)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c3.4 4.3 6.2 7.9 6.2 11.2a6.2 6.2 0 1 1-12.4 0C5.8 10.9 8.6 7.3 12 3z"/></svg></span><span style="background:linear-gradient(150deg,#ffd54d,#ff7a1a)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c3.4 4.3 6.2 7.9 6.2 11.2a6.2 6.2 0 1 1-12.4 0C5.8 10.9 8.6 7.3 12 3z"/></svg></span></div>
     <div class="wcard">
       <button class="btn google" onclick="googleSignIn()"><span id="welcome-g"></span>Entrar con Google</button>
-      <p style="margin:14px 0 0">Junta 5 gotitas y gana tu premio: <b class="prize-name">Lavado gratis</b>.</p>
+      <p style="margin:14px 0 0">Junta 5 gotitas: tu sexto lavado es gratis si eres cliente frecuente; si no, te ganas un servicio: <b class="prize-name">Lavado gratis</b>.</p>
       <p id="welcome-msg" role="alert"></p>
       <button class="wguest" onclick="welcomeGuest()">Entrar como invitado por ahora</button>
     </div>
@@ -197,14 +197,14 @@ nav button.on{color:#e11d63}nav button.on svg{stroke:#e11d63}nav button{position
   <div class="hero">
     <div class="k">BIENVENIDO A BENITO</div>
     <h2>Un lavado.<br>Otro brillo.</h2>
-    <p>Elige tu lavado, aparta tu horario desde la app y junta sellos para ganar: <span class="prize-name">Lavado gratis</span>.</p>
+    <p>Elige tu lavado, aparta tu horario desde la app y junta sellos: tu sexto lavado es gratis si eres cliente frecuente; si no, te ganas un servicio: <span class="prize-name">Lavado gratis</span>.</p>
     <button class="btn" onclick="go('servicios')">Reservar tu cita</button>
   </div>
   <div class="row"><h2 class="sec">Servicios principales</h2><button class="link" onclick="go('servicios')">Ver todos ›</button></div>
   <div id="home-svcs"></div>
   <div class="card" onclick="go('lealtad')" style="cursor:pointer">
     <h3>Tu premio: <span class="prize-name">Lavado gratis</span></h3>
-    <p class="sub" style="margin:0">Junta 5 sellos en tu tarjeta de lealtad y gana tu premio. Toca para ver tu tarjeta.</p>
+    <p class="sub" style="margin:0">Junta 5 sellos: tu sexto lavado es gratis si eres cliente frecuente; si no, te ganas un servicio. Toca para ver tu tarjeta.</p>
   </div>
   <div class="card">
     <h3>Visítanos</h3>
@@ -279,13 +279,14 @@ nav button.on{color:#e11d63}nav button.on svg{stroke:#e11d63}nav button{position
 <!-- LEALTAD -->
 <section id="s-lealtad" class="screen">
   <h2 class="big">Tarjetas</h2>
-  <p class="sub">Junta 5 sellos y gana tu premio: <b class="prize-name">Lavado gratis</b>. Muestra tu código en el negocio para que te agreguen tus sellos.</p>
+  <p class="sub">Junta 5 sellos: tu sexto lavado es gratis si eres cliente frecuente; si no, te ganas un servicio: <b class="prize-name">Lavado gratis</b>. Muestra tu código en el negocio para que te agreguen tus sellos.</p>
   <div class="card">
     <label style="margin-top:0">Tu nombre</label>
     <input id="p-nombre" placeholder="Escribe tu nombre" onchange="saveProfile()">
     <p class="sub" style="margin:12px 0 0">Tarjeta <b class="cardcode" id="card-id"></b></p>
     <div class="drops" id="drops"></div>
     <p id="stamps-txt" style="font-weight:700;margin:0"></p>
+    <p id="last-prize" style="font-weight:700;margin:8px 0 0;display:none"></p>
     <p class="sync warn" id="sync-status">Revisando tus sellos en la nube…</p>
     <div id="qr"></div>
     <p class="sub" style="text-align:center;margin:0 0 12px">Muestra este QR en el negocio, o di tu número de tarjeta, para que el dueño te ponga tus sellos.</p>
@@ -301,7 +302,7 @@ nav button.on{color:#e11d63}nav button.on svg{stroke:#e11d63}nav button{position
     <div><b>Premium + motor + encerada</b><br>2 sellos por lavado completado</div>
     <div><b>Lavado de moto básico y cuatrimoto</b><br>1 sello por lavado completado</div>
     <div><b>Lavado de moto premium</b><br>2 sellos por lavado completado</div>
-    <div>Al juntar 5 sellos, ganas tu premio: <b class="prize-name">Lavado gratis</b>.</div>
+    <div>Al juntar 5 sellos, tu sexto lavado es gratis si eres cliente frecuente; si no, te ganas un servicio: <b class="prize-name">Lavado gratis</b>. El dueño elige el premio que te da al canjear tu tarjeta.</div>
   </div>
   <div class="card" id="account-card"></div>
   <button class="btn dark" onclick="adminOpen()">Panel del dueño</button>
@@ -384,6 +385,11 @@ nav button.on{color:#e11d63}nav button.on svg{stroke:#e11d63}nav button{position
         <button class="btn ghost small" onclick="adminStamps(-1)">−1 corregir</button>
       </div>
       <div style="height:10px"></div>
+      <label>Premio a dar a este cliente al canjear</label>
+      <select id="redeem-select" onchange="redeemSelectChange()"></select>
+      <div style="height:10px"></div>
+      <input id="redeem-custom" maxlength="60" placeholder="Escribe el premio (ej. Tratamiento de piel)" style="display:none">
+      <div style="height:10px"></div>
       <button class="btn small" onclick="adminRedeem()">Canjear premio de lealtad</button>
       <p class="sub" style="margin:10px 0 0">Los sellos se guardan en la nube y se reflejan en el teléfono del cliente cuando abra Lealtad (se actualiza solo cada 15 segundos con la pantalla abierta).</p>
     </div>
@@ -411,7 +417,7 @@ nav button.on{color:#e11d63}nav button.on svg{stroke:#e11d63}nav button{position
         <input id="prize-custom" maxlength="80" placeholder="Escribe el premio (ej. Tratamiento de piel)" style="display:none">
         <div style="height:10px"></div>
         <button class="btn ghost small" onclick="savePrize()">Guardar premio</button>
-        <p class="sub" style="margin:8px 0 0">El cliente lo verá en Lealtad en vez del sexto lavado gratis fijo. Puedes elegir lavado gratis, tratamiento, lavada de motor, cualquier servicio o escribir otro premio.</p>
+        <p class="sub" style="margin:8px 0 0">Es el premio que se anuncia en Lealtad. Al canjear, arriba eliges el premio que le das a ese cliente.</p>
         <div class="filters" id="resv-filters"></div>
         <div id="resv-list"><p class="sub" style="margin:0">Cargando reservas…</p></div>
       </div>
@@ -1042,15 +1048,32 @@ function renderPrize(){
     if(opts.includes(LOYALTY_PRIZE)){sel.value=LOYALTY_PRIZE;$("prize-custom").style.display="none"}
     else{sel.value="__otro";$("prize-custom").style.display="block";$("prize-custom").value=LOYALTY_PRIZE}
   }
+  const rs=$("redeem-select");
+  if(rs&&!redeemDirty&&document.activeElement!==rs&&document.activeElement!==$("redeem-custom")){
+    const opts=[...rs.options].map(o=>o.value);
+    if(opts.includes(LOYALTY_PRIZE)){rs.value=LOYALTY_PRIZE;$("redeem-custom").style.display="none"}
+    else if(opts.length){rs.value="__otro";$("redeem-custom").style.display="block";$("redeem-custom").value=LOYALTY_PRIZE}
+  }
   if(typeof renderCard==="function")renderCard();
 }
+let redeemDirty=false; // el dueno eligio premio para ESTE cliente
 function renderPrizeOptions(){
-  const sel=$("prize-select");if(!sel)return;
   const base=["Lavado gratis","Tratamiento","Lavada de motor"];
   const svcs=SERVICES.map(x=>x.name).filter(n=>!base.includes(n));
-  sel.innerHTML=[...base,...svcs].map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("")+
+  const html=[...base,...svcs].map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("")+
     `<option value="__otro">Otro premio (escribir)</option>`;
+  const sel=$("prize-select");if(sel)sel.innerHTML=html;
+  const rs=$("redeem-select");if(rs)rs.innerHTML=html;
   renderPrize();
+}
+function redeemSelectChange(){
+  redeemDirty=true;
+  $("redeem-custom").style.display=$("redeem-select").value==="__otro"?"block":"none";
+  if($("redeem-select").value==="__otro")$("redeem-custom").focus();
+}
+function redeemPrizeChosen(){
+  const sel=$("redeem-select");if(!sel)return LOYALTY_PRIZE;
+  return (sel.value==="__otro"?$("redeem-custom").value.trim():sel.value).slice(0,60);
 }
 function prizeSelectChange(){
   prizeDirty=true;
@@ -1295,6 +1318,8 @@ async function syncCard(manual){
         else setSyncStatus(cloudErrorMsg(up.status),true);
       }else{
         store("cloudSynced",true);
+        const pm=String(cloud.lastService||"").match(/^Premio(?: canjeado)?:\s*(.+)$/);
+        if(pm&&pm[1].trim())p.lastPrize=pm[1].trim().slice(0,60);
         p.stamps=Math.max(0,Math.min(5,cloud.stamps));
         if(cloud.name&&!p.name)p.name=cloud.name;
         store("profile",p);
@@ -1370,6 +1395,11 @@ function renderCard(){
   $("drops").innerHTML=dropsHtml(p.stamps);
   $("stamps-txt").textContent=p.stamps>=5?("¡Ya ganaste tu premio: "+LOYALTY_PRIZE+"! Muestra tu tarjeta en el negocio."):
     `${p.stamps} de 5 sellos · te faltan ${5-p.stamps} para tu premio: ${LOYALTY_PRIZE}`;
+  const lp=$("last-prize");
+  if(lp){
+    if(p.lastPrize&&p.stamps<5){lp.style.display="block";lp.textContent="🎁 Tarjeta canjeada: te ganaste "+p.lastPrize+"."}
+    else lp.style.display="none";
+  }
   try{
     const qr=qrcode(0,"M");qr.addData("BENITO-CARD:"+p.cardId);qr.make();
     $("qr").innerHTML=qr.createSvgTag({cellSize:5,margin:8,scalable:true});
@@ -1487,6 +1517,7 @@ async function adminLookup(rawCode,retried){
   const got=await cloudGet(code);
   if(got.ok){
     adminTarget=Object.assign({cardId:code},got.card);
+    redeemDirty=false;renderPrize();
     adminShowCard();
     toast("Tarjeta encontrada: "+(adminTarget.name||code)+" · "+adminTarget.stamps+" sello(s). Ya puedes ponerle sellos.");
   }else if(got.status===404&&code===profile().cardId&&!retried){
@@ -1518,7 +1549,10 @@ async function adminApply(mutator,okMsg){
     if(up.ok){
       adminTarget=Object.assign({cardId},card);adminShowCard();
       if(cardId===profile().cardId){
-        const p=profile();p.stamps=card.stamps;store("profile",p);store("cloudSynced",true);renderCard();
+        const p=profile();p.stamps=card.stamps;
+        const pm=String(card.lastService||"").match(/^Premio(?: canjeado)?:\s*(.+)$/);
+        if(pm&&pm[1].trim())p.lastPrize=pm[1].trim().slice(0,60);
+        store("profile",p);store("cloudSynced",true);renderCard();
       }
       toast(okMsg(card));return;
     }
@@ -1545,14 +1579,18 @@ function adminComplete(){
 }
 function cardIdSafe(){return adminTarget?adminTarget.cardId:""}
 function adminRedeem(){
+  const prize=redeemPrizeChosen();
+  if(!prize){toast("Elige o escribe el premio que le vas a dar a este cliente.");return}
   adminApply(card=>{
       if(card.stamps<5)return{error:"Todavía no junta los 5 sellos (tiene "+card.stamps+")."};
-      card.stamps=0;card.redeemedCount=(card.redeemedCount|0)+1;card.lastService="Premio: "+LOYALTY_PRIZE;
+      card.stamps=0;card.redeemedCount=(card.redeemedCount|0)+1;
+      card.lastService=("Premio canjeado: "+prize).slice(0,80);
     },
     ()=>{
-      addHistory("Premio de lealtad",LOYALTY_PRIZE+" canjeado · tarjeta "+cardIdSafe());
+      addHistory("Premio de lealtad",prize+" canjeado · tarjeta "+cardIdSafe());
+      redeemDirty=false;
       if(adminTarget&&adminTarget.cardId===profile().cardId)scheduleReminder();
-      return "Premio canjeado ("+LOYALTY_PRIZE+"). Tarjeta reiniciada a 0 sellos.";
+      return "Tarjeta canjeada: le diste "+prize+". El cliente lo verá en su tarjeta. Reiniciada a 0 sellos.";
     });
 }
 /* Escaneo QR: cámara en vivo (getUserMedia + jsQR) y foto como respaldo */
