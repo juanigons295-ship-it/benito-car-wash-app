@@ -103,6 +103,10 @@ nav button.on{color:#e11d63}nav button.on svg{stroke:#e11d63}nav button{position
 .kv:last-child{border-bottom:0}
 .switch{display:flex;justify-content:space-between;align-items:center;gap:14px}
 .switch input{width:26px;height:26px;accent-color:var(--pink);flex:none}
+.check{display:flex;align-items:center;gap:10px;font-weight:600;margin:10px 0}
+.check input{width:26px;height:26px;accent-color:var(--pink);flex:none;padding:0}
+.extra-edit{border-top:1px solid var(--line);margin-top:12px;padding-top:4px}
+.extra-edit .btnrow input{flex:1 1 40%;padding:11px}
 .hist{font-size:14px;color:#33465e;line-height:1.55}
 .hist div{padding:11px 0;border-bottom:1px solid var(--line)}
 .hist div:last-child{border-bottom:0}
@@ -226,6 +230,17 @@ nav button.on{color:#e11d63}nav button.on svg{stroke:#e11d63}nav button{position
       <div class="info" id="f-precio"></div>
       <button class="btn ghost small" onclick="lockFromSelect()">Confirmar este servicio</button>
       <p class="sub" style="margin:10px 0 0">Al confirmarlo, el servicio, el tamaño y el precio quedan fijos en tu cita.</p>
+    </div>
+    <div id="extras-box">
+      <label>Extras (opcional)</label>
+      <label class="check"><input type="checkbox" id="x-plasticos" onchange="updExtras()"> <span>Hidratante de plásticos · <b id="x-plasticos-precio"></b></span></label>
+      <label>Hidratante de piel</label>
+      <select id="x-piel" onchange="updExtras()">
+        <option value="0">Sin hidratante de piel</option>
+        <option value="80">4 asientos · $80</option>
+        <option value="150">6 asientos · $150</option>
+      </select>
+      <div class="info" id="x-total"></div>
     </div>
     <label>Modelo del vehículo</label><input id="f-modelo" placeholder="Ej. Nissan Versa 2020">
     <label>Fecha preferida</label><input id="f-fecha" type="date" onchange="checkSlot()">
@@ -438,7 +453,7 @@ const WHATSAPP_NUMBER = "523223748065"; // WhatsApp del negocio con lada de paí
 const WHATSAPP_DISPLAY = "322 374 80 65";
 const ADDRESS = "Calle Hidalgo 35, Tepetates, Zapotlanejo, Jalisco";
 const HOURS = "Lun–Vie 10:00 a.m.–6:00 p.m. · Sáb–Dom 8:00 a.m.–6:00 p.m.";
-const APP_VERSION = "1.13";
+const APP_VERSION = "1.14";
 /* Entrar con Google (clientes): URL de la pagina de acceso alojada
    (auth-google.html). Vacia hasta que Carlos active Google en Firebase
    y se aloje la pagina; el boton avisa con claridad mientras tanto. */
@@ -554,6 +569,7 @@ function renderLocked(){
   if(!lockedSel){box.style.display="none";box.innerHTML="";choose.style.display="block";return}
   const c=curSel();
   choose.style.display="none";box.style.display="block";
+  if(typeof updExtras==="function")updExtras();
   box.innerHTML=`<div class="locked">
     <div class="k">TU SERVICIO</div>
     <h3>${esc(c.s.name)}</h3>
@@ -588,7 +604,53 @@ function curSel(){
   const s=SERVICES.find(x=>x.id===id);
   return {s,size:TIERED.includes(s.id)?$("f-tipo").value:s.sizes[+i][0],price:s.sizes[+i][1]};
 }
-function updPrecio(){const c=curSel();$("f-precio").innerHTML=`<b>${c.s.name}</b> · ${c.size}<br>Precio: <b>${money(c.price)}</b>`}
+/* Extras que el cliente puede agregar al agendar (v1.14). Los precios
+   base NO cambian. Hidratante de plasticos segun tamano: chico $30,
+   mediano $35, grande/camioneta $40. Hidratante de piel: 4 asientos
+   $80, 6 asientos $150. Solo para carros/camionetas. */
+function plasticosPrice(tipo){
+  const t=tierOfTipo(tipo);
+  return t===0?30:t===1?35:t===2?40:0;
+}
+function extrasAplica(){return /^(Carro|Camioneta)/.test($("f-tipo").value)}
+function selectedExtras(){
+  const list=[];
+  if(extrasAplica()){
+    if($("x-plasticos")&&$("x-plasticos").checked)
+      list.push({name:"Hidratante de plásticos",price:plasticosPrice($("f-tipo").value)});
+    const piel=$("x-piel")?+$("x-piel").value:0;
+    if(piel===80)list.push({name:"Hidratante de piel (4 asientos)",price:80});
+    else if(piel===150)list.push({name:"Hidratante de piel (6 asientos)",price:150});
+  }
+  return {list,total:list.reduce((a,e)=>a+e.price,0)};
+}
+function extrasText(list){return list.map(e=>e.name+" "+money(e.price)).join(" + ")}
+function citaTotals(){
+  const c=curSel(),ex=selectedExtras();
+  const base=typeof c.price==="number"?c.price:null;
+  const total=base===null?null:base+ex.total;
+  return {c,ex,base,total,
+    precio:total!==null?money(total):(ex.total?money(c.price)+" + extras "+money(ex.total):money(c.price))};
+}
+function breakdownText(base,exList,exTotal,ownerExtra,ownerReason,total){
+  const parts=[];
+  if(base!==null&&base!==undefined)parts.push("Base "+money(base));
+  if(exList&&exList.length)parts.push("Extras: "+extrasText(exList));
+  else if(exTotal)parts.push("Extras: "+money(exTotal));
+  if(ownerExtra)parts.push("Cargo extra +"+money(ownerExtra)+(ownerReason?" ("+ownerReason+")":""));
+  if(total!==null&&total!==undefined)parts.push("Total "+money(total));
+  return parts.join(" · ");
+}
+function updExtras(){
+  const box=$("extras-box");if(!box)return;
+  box.style.display=extrasAplica()?"block":"none";
+  $("x-plasticos-precio").textContent=money(plasticosPrice($("f-tipo").value));
+  const t=citaTotals();
+  $("x-total").innerHTML=t.total!==null
+    ?`Precio base: <b>${money(t.base)}</b>`+(t.ex.total?`<br>Extras: ${esc(extrasText(t.ex.list))}`:"")+`<br>Total de tu cita: <b>${money(t.total)}</b>`
+    :`Precio: <b>${esc(money(t.c.price))}</b>`+(t.ex.total?`<br>Extras: ${esc(extrasText(t.ex.list))}<br>El total se confirma en el negocio.`:"");
+}
+function updPrecio(){const c=curSel();$("f-precio").innerHTML=`<b>${c.s.name}</b> · ${c.size}<br>Precio: <b>${money(c.price)}</b>`;updExtras()}
 function fmtFecha(v){
   if(!v)return"";
   const d=new Date(v+"T12:00:00");
@@ -605,11 +667,36 @@ function fmtPhone(p){
   return p.length===10?p.slice(0,3)+" "+p.slice(3,6)+" "+p.slice(6):p;
 }
 function citaData(){
-  const c=curSel();
+  const t=citaTotals(),c=t.c;
   return {nombre:$("f-nombre").value.trim(),telefono:normalizePhone($("f-telefono").value),
     tipo:$("f-tipo").value,modelo:$("f-modelo").value.trim(),
-    servicio:c.s.name,tamano:c.size,precio:money(c.price),fecha:$("f-fecha").value,hora:$("f-hora").value,
+    servicio:c.s.name,tamano:c.size,precio:t.precio,precioBase:money(c.price),
+    baseNum:t.base,extras:t.ex.list,extrasTotal:t.ex.total,totalNum:t.total,
+    desglose:breakdownText(t.base,t.ex.list,t.ex.total,0,"",t.total),
+    fecha:$("f-fecha").value,hora:$("f-hora").value,
     detalles:$("f-detalles").value.trim()};
+}
+/* Desglose guardado tambien dentro de details con marca [Benito], para
+   que funcione con las reglas actuales de Firestore (que aun no conocen
+   los campos nuevos) y el dueno pueda sumar su cargo extra despues. */
+function storedDetails(d,ownerExtra,ownerReason,total){
+  const line="[Benito] "+breakdownText(d.baseNum!==undefined?d.baseNum:d.base,
+    d.extras||[],d.extrasTotal||0,ownerExtra||0,ownerReason||"",
+    total!==undefined?total:d.totalNum);
+  const user=(d.detalles!==undefined?d.detalles:(d.userDetails||"")).trim();
+  return (user?user+" | ":"")+line;
+}
+function parseBenitoDetails(details){
+  const m=String(details||"").match(/\[Benito\]\s*(.*)$/);
+  if(!m)return null;
+  const txt=m[1],num=re=>{const x=txt.match(re);return x?+x[1].replace(/,/g,""):null};
+  const exM=txt.match(/Extras: ([^·]+)/);
+  const reasonM=txt.match(/Cargo extra \+\$[\d,]+ \(([^)]*)\)/);
+  return {base:num(/Base \$([\d,]+)/),extrasText:exM?exM[1].trim():"",
+    ownerExtra:num(/Cargo extra \+\$([\d,]+)/)||0,
+    ownerReason:reasonM?reasonM[1]:"",
+    total:num(/Total \$([\d,]+)/),
+    userDetails:String(details||"").replace(/\s*\|?\s*\[Benito\].*$/,"").trim()};
 }
 /* Sin citas en el pasado: fecha minima hoy y, si es hoy, hora futura. */
 function todayStr(){
@@ -650,7 +737,9 @@ function revisar(){
     <div class="kv"><span>Vehículo</span><b>${esc(d.tipo)} · ${esc(d.modelo)}</b></div>
     <div class="kv"><span>Fecha</span><b>${esc(fmtFecha(d.fecha))}</b></div>
     <div class="kv"><span>Hora</span><b>${esc(d.hora)}</b></div>
-    <div class="kv"><span>Precio</span><b>${esc(d.precio)}</b></div>
+    <div class="kv"><span>Precio base</span><b>${esc(d.precioBase)}</b></div>
+    ${d.extras.map(e=>`<div class="kv"><span>Extra: ${esc(e.name)}</span><b>${esc(money(e.price))}</b></div>`).join("")}
+    <div class="kv"><span>Total</span><b>${esc(d.precio)}</b></div>
     ${d.detalles?`<div class="kv"><span>Detalles</span><b>${esc(d.detalles)}</b></div>`:""}`;
   $("cita-form").style.display="none";$("cita-review").style.display="block";window.scrollTo(0,0);
 }
@@ -666,7 +755,9 @@ function citaMsg(d,folio){
   return `Hola Benito Car Wash, quiero solicitar una cita.\n\n`+
    (folio?`Folio: ${folio}\n`:"")+
    `Nombre: ${d.nombre}\nMi WhatsApp: ${fmtPhone(d.telefono)}\nServicio: ${d.servicio}\nTipo de vehículo: ${d.tipo}\nModelo: ${d.modelo}\n`+
-   `Fecha preferida: ${fmtFecha(d.fecha)}\nHora preferida: ${d.hora}\nPrecio: ${d.precio}`+
+   `Fecha preferida: ${fmtFecha(d.fecha)}\nHora preferida: ${d.hora}\nPrecio base: ${d.precioBase}`+
+   (d.extras.length?`\nExtras: ${extrasText(d.extras)}`:"")+
+   `\nTotal: ${d.precio}`+
    (d.detalles?`\nDetalles: ${d.detalles}`:"")+
    `\n\nSé que la cita se confirma cuando ustedes me respondan. ¡Gracias!`;
 }
@@ -709,9 +800,15 @@ async function guardarReserva(d){
     service:{stringValue:d.servicio.slice(0,80)},
     size:{stringValue:String(d.tamano).slice(0,60)},
     price:{stringValue:String(d.precio).slice(0,40)},
+    basePrice:{integerValue:String(d.baseNum===null?-1:d.baseNum)},
+    extras:{stringValue:extrasText(d.extras).slice(0,200)},
+    extrasTotal:{integerValue:String(d.extrasTotal||0)},
+    totalPrice:{integerValue:String(d.totalNum===null?-1:d.totalNum)},
+    ownerExtra:{integerValue:"0"},
+    ownerExtraReason:{stringValue:""},
     date:{stringValue:d.fecha},
     time:{stringValue:d.hora},
-    details:{stringValue:d.detalles.slice(0,300)},
+    details:{stringValue:storedDetails(d,0,"").slice(0,300)},
     status:{stringValue:"pendiente"},
     createdAt:{stringValue:now},
     updatedAt:{stringValue:now}
@@ -724,18 +821,30 @@ async function guardarReserva(d){
     // para que la cita igual se guarde en la app.
     const legacy=Object.assign({},fields);
     delete legacy.cardId;delete legacy.clientUid;delete legacy.stampsAwarded;
+    delete legacy.basePrice;delete legacy.extras;delete legacy.extrasTotal;
+    delete legacy.totalPrice;delete legacy.ownerExtra;delete legacy.ownerExtraReason;
     r=await fsRequest("POST","/reservations?documentId="+encodeURIComponent(folio),{fields:legacy});
   }
   if(r.status===200){
     // 2) Estado publico de solo lectura para que el cliente vea su cita
     //    con su folio (sin nombre ni telefono). Si falla, el panel del
     //    dueno lo crea al cargar las reservas.
-    fsRequest("POST","/reservationStatus?documentId="+encodeURIComponent(folio),
-      {fields:{folio:{stringValue:folio},status:{stringValue:"pendiente"},
+    (async()=>{
+      const st={folio:{stringValue:folio},status:{stringValue:"pendiente"},
         service:{stringValue:d.servicio.slice(0,80)},date:{stringValue:d.fecha},
-        time:{stringValue:d.hora},createdAt:{stringValue:now},updatedAt:{stringValue:now}}});
+        time:{stringValue:d.hora},price:{stringValue:String(d.precio).slice(0,40)},
+        breakdown:{stringValue:String(d.desglose||"").slice(0,300)},
+        createdAt:{stringValue:now},updatedAt:{stringValue:now}};
+      let sr=await fsRequest("POST","/reservationStatus?documentId="+encodeURIComponent(folio),{fields:st});
+      if(sr.status===403){
+        const legacy=Object.assign({},st);delete legacy.price;delete legacy.breakdown;
+        legacy.service={stringValue:(d.servicio+" · Total "+d.precio).slice(0,80)};
+        await fsRequest("POST","/reservationStatus?documentId="+encodeURIComponent(folio),{fields:legacy});
+      }
+    })();
     const mine=store("myResv")||[];
-    mine.unshift({folio,service:d.servicio,date:d.fecha,time:d.hora,status:"pendiente"});
+    mine.unshift({folio,service:d.servicio,date:d.fecha,time:d.hora,status:"pendiente",
+      price:d.precio,breakdown:d.desglose||""});
     store("myResv",mine.slice(0,10));renderMyResv();
   }
   return{ok:r.status===200,folio,status:r.status};
@@ -747,8 +856,9 @@ function renderMyResv(){
   const mine=store("myResv")||[];
   $("my-resv-card").style.display=mine.length?"block":"none";
   $("my-resv-list").innerHTML=mine.map(r=>
-    `<div class="kv"><span>${esc(r.service)}<br>${esc(fmtFecha(r.date))} · ${esc(r.time)}<br>Folio ${esc(r.folio)}</span>`+
-    `<b>${esc(MY_STATUS[r.status]||r.status)}</b></div>`).join("");
+    `<div class="kv"><span>${esc(r.service)}<br>${esc(fmtFecha(r.date))} · ${esc(r.time)}<br>Folio ${esc(r.folio)}`+
+    (r.breakdown?`<br>${esc(r.breakdown)}`:(r.price?`<br>Total ${esc(r.price)}`:""))+
+    `</span><b>${esc(MY_STATUS[r.status]||r.status)}</b></div>`).join("");
 }
 async function refreshMyResv(manual){
   const mine=store("myResv")||[];
@@ -761,6 +871,12 @@ async function refreshMyResv(manual){
         const f=(JSON.parse(resp.body)||{}).fields||{};
         const st=f.status&&f.status.stringValue;
         if(st&&st!==r.status){r.status=st;changed=true}
+        const pr=f.price&&f.price.stringValue;
+        if(pr&&pr!==r.price){r.price=pr;changed=true}
+        const bd=f.breakdown&&f.breakdown.stringValue;
+        if(bd&&bd!==r.breakdown){r.breakdown=bd;changed=true}
+        const sv=f.service&&f.service.stringValue;
+        if(sv&&sv!==r.service&&!bd){r.service=sv;changed=true}
       }catch(e){}
     }
   }
@@ -1384,9 +1500,61 @@ function parseReservation(doc){
     vehicleType:s("vehicleType"),vehicleModel:s("vehicleModel"),service:s("service"),
     size:s("size"),price:s("price"),date:s("date"),time:s("time"),
     details:s("details"),status:s("status")||"pendiente",
+    basePrice:f.basePrice?+f.basePrice.integerValue:null,
+    extras:s("extras"),extrasTotal:f.extrasTotal?+f.extrasTotal.integerValue:null,
+    totalPrice:f.totalPrice?+f.totalPrice.integerValue:null,
+    ownerExtra:f.ownerExtra?+f.ownerExtra.integerValue:null,
+    ownerExtraReason:s("ownerExtraReason"),
     cardId:s("cardId"),clientUid:s("clientUid"),
     stampsAwarded:!!(f.stampsAwarded&&f.stampsAwarded.booleanValue),
     createdAt:s("createdAt"),updatedAt:s("updatedAt")};
+}
+/* Desglose de una reserva: campos nuevos si existen; si no, se lee de
+   la marca [Benito] en details (reservas hechas con reglas actuales). */
+function resvMoney(r){
+  const parsed=parseBenitoDetails(r.details);
+  const priceNum=(()=>{const m=String(r.price||"").match(/^\$([\d,]+)$/);return m?+m[1].replace(/,/g,""):null})();
+  const ownerExtra=r.ownerExtra!==null&&r.ownerExtra!==undefined?r.ownerExtra:(parsed?parsed.ownerExtra:0);
+  const ownerReason=r.ownerExtraReason||(parsed?parsed.ownerReason:"");
+  const extrasTxt=r.extras||(parsed?parsed.extrasText:"");
+  let extrasTotal=r.extrasTotal;
+  if(extrasTotal===null||extrasTotal===undefined){
+    extrasTotal=0;
+    (extrasTxt.match(/\$([\d,]+)/g)||[]).forEach(x=>extrasTotal+=+x.replace(/[$,]/g,""));
+  }
+  let base=r.basePrice!==null&&r.basePrice!==undefined&&r.basePrice>=0?r.basePrice:(parsed?parsed.base:null);
+  let total=r.totalPrice!==null&&r.totalPrice!==undefined&&r.totalPrice>=0?r.totalPrice:(parsed?parsed.total:priceNum);
+  if(base===null&&total!==null)base=total-extrasTotal-ownerExtra;
+  if(total===null&&base!==null)total=base+extrasTotal+ownerExtra;
+  const breakdown=breakdownText(base,[],0,ownerExtra,ownerReason,total)
+    .replace("Cargo extra",extrasTxt?("Extras: "+extrasTxt+" · Cargo extra"):"Cargo extra");
+  const breakdownFinal=extrasTxt&&!ownerExtra
+    ?breakdownText(base,[],0,0,"",total).replace("Total","Extras: "+extrasTxt+" · Total")
+    :breakdown;
+  return {base,extrasTxt,extrasTotal,ownerExtra,ownerReason,total,
+    breakdown:breakdownFinal,userDetails:parsed?parsed.userDetails:(r.details||"")};
+}
+/* Estado publico para Mis citas: intenta campos price/breakdown
+   (reglas v1.14) y si las reglas aun no los conocen, codifica el total
+   en el campo service para que el cliente igual vea el total nuevo. */
+async function syncStatusDoc(r,token){
+  const now=new Date().toISOString(),m=resvMoney(r);
+  const priceTxt=m.total!==null?money(m.total):r.price;
+  const base="/reservationStatus/"+encodeURIComponent(r.id);
+  const fields={folio:{stringValue:r.folio},status:{stringValue:r.status},
+    service:{stringValue:r.service},date:{stringValue:r.date},time:{stringValue:r.time},
+    price:{stringValue:String(priceTxt).slice(0,40)},
+    breakdown:{stringValue:String(m.breakdown||"").slice(0,300)},
+    createdAt:{stringValue:r.createdAt||now},updatedAt:{stringValue:now}};
+  const mask=Object.keys(fields).map(k=>"updateMask.fieldPaths="+k).join("&");
+  let resp=await fsRequest("PATCH",base+"?"+mask,{fields},"Bearer "+token);
+  if(resp.status===403){
+    const legacy=Object.assign({},fields);delete legacy.price;delete legacy.breakdown;
+    legacy.service={stringValue:(r.service+" · "+(m.breakdown||("Total "+priceTxt))).slice(0,80)};
+    const lmask=Object.keys(legacy).map(k=>"updateMask.fieldPaths="+k).join("&");
+    resp=await fsRequest("PATCH",base+"?"+lmask,{fields:legacy},"Bearer "+token);
+  }
+  return resp;
 }
 async function loadReservations(manual){
   if(!adminOn)return;
@@ -1419,12 +1587,7 @@ async function loadReservations(manual){
 async function backfillStatusDocs(token){
   for(const r of reservations.slice(0,50)){
     const now=new Date().toISOString();
-    fsRequest("PATCH","/reservationStatus/"+encodeURIComponent(r.id)+
-      "?updateMask.fieldPaths=folio&updateMask.fieldPaths=status&updateMask.fieldPaths=service"+
-      "&updateMask.fieldPaths=date&updateMask.fieldPaths=time&updateMask.fieldPaths=createdAt&updateMask.fieldPaths=updatedAt",
-      {fields:{folio:{stringValue:r.folio},status:{stringValue:r.status},
-        service:{stringValue:r.service},date:{stringValue:r.date},time:{stringValue:r.time},
-        createdAt:{stringValue:r.createdAt||now},updatedAt:{stringValue:now}}},"Bearer "+token);
+    syncStatusDoc(r,token);
     if(r.status!=="cancelada"&&r.status!=="terminada")
       fsRequest("PATCH","/slots/"+encodeURIComponent(slotId(r.date,r.time))+
         "?updateMask.fieldPaths=date&updateMask.fieldPaths=time&updateMask.fieldPaths=createdAt",
@@ -1454,6 +1617,7 @@ function renderReservations(){
     return;
   }
   $("resv-list").innerHTML=list.map(r=>{
+    const m=resvMoney(r);
     const actions=[];
     if(r.status==="pendiente")actions.push(["confirmada","Confirmar"],["cancelada","Cancelar"]);
     else if(r.status==="confirmada")actions.push(["terminada","Terminar"],["cancelada","Cancelar"]);
@@ -1462,10 +1626,20 @@ function renderReservations(){
       <div class="row"><h4>${esc(r.name)||"Sin nombre"}</h4>
       <span class="badge b-${esc(r.status)}">${esc(RESV_STATUS[r.status]||r.status)}</span></div>
       <p>Folio <b>${esc(r.folio)}</b> · ${esc(fmtFecha(r.date))} · ${esc(r.time)}</p>
-      <p><b>${esc(r.service)}</b>${r.size?" · "+esc(r.size):""} · ${esc(r.price)}</p>
+      <p><b>${esc(r.service)}</b>${r.size?" · "+esc(r.size):""}</p>
+      ${m.breakdown?`<p>${esc(m.breakdown)}</p>`:`<p>${esc(r.price)}</p>`}
       <p>${esc(r.vehicleType)} · ${esc(r.vehicleModel)}</p>
       <p>WhatsApp: <b>${esc(fmtPhone(r.phone))}</b></p>
-      ${r.details?`<p>Detalles: ${esc(r.details)}</p>`:""}
+      ${m.userDetails?`<p>Detalles: ${esc(m.userDetails)}</p>`:""}
+      ${(r.status==="pendiente"||r.status==="confirmada")?`<div class="extra-edit">
+        <label>Cargo extra (suciedad u otro)</label>
+        <div class="btnrow">
+          <input id="extra-amt-${esc(r.id)}" type="number" min="0" step="1" inputmode="numeric" placeholder="Cantidad $" value="${m.ownerExtra||""}">
+          <input id="extra-reason-${esc(r.id)}" placeholder="Motivo (opcional)" maxlength="60" value="${esc(m.ownerReason||"")}">
+        </div>
+        <div class="btnrow"><button class="btn ghost small" onclick="resvSetExtra('${esc(r.id)}')">Guardar cargo extra</button></div>
+        <p class="sub" style="margin:6px 0 0">Pon la cantidad que quieras sumar (ej. 10 o 20). Pon 0 para quitarlo. El cliente verá el total actualizado en Mis citas.</p>
+      </div>`:""}
       <div class="btnrow">
         <button class="btn small" onclick="resvWhats('${esc(r.id)}')">WhatsApp</button>
         <button class="btn ghost small" onclick="resvCall('${esc(r.id)}')">Llamar</button>
@@ -1553,11 +1727,7 @@ async function resvSetStatus(id,status){
     r.status=status;if(markAwarded)r.stampsAwarded=true;
     renderResvFilters();renderReservations();
     const now2=new Date().toISOString();
-    fsRequest("PATCH","/reservationStatus/"+encodeURIComponent(id)+
-      "?updateMask.fieldPaths=folio&updateMask.fieldPaths=status&updateMask.fieldPaths=service&updateMask.fieldPaths=date&updateMask.fieldPaths=time&updateMask.fieldPaths=createdAt&updateMask.fieldPaths=updatedAt",
-      {fields:{folio:{stringValue:r.folio},status:{stringValue:status},
-        service:{stringValue:r.service},date:{stringValue:r.date},time:{stringValue:r.time},
-        createdAt:{stringValue:r.createdAt||now2},updatedAt:{stringValue:now2}}},"Bearer "+effToken);
+    syncStatusDoc(r,effToken);
     if(status==="cancelada"||status==="terminada")
       // Terminar o cancelar libera el horario: otro cliente puede
       // apartar ese mismo dia y hora.
@@ -1579,6 +1749,64 @@ async function resvSetStatus(id,status){
   }
 }
 
+
+/* Cargo extra del dueno (v1.14): Carlos pone la cantidad libre que
+   quiera sumar a una reserva ya hecha (ej. +$10/+$20 por suciedad),
+   con motivo opcional. Reemplaza el cargo anterior (0 lo quita) y el
+   cliente ve el desglose y total nuevo en Mis citas. */
+async function resvSetExtra(id){
+  if(!adminOn)return;
+  const r=findResv(id);if(!r)return;
+  const amtRaw=$("extra-amt-"+id).value.trim();
+  const amt=amtRaw===""?0:Number(amtRaw);
+  if(!Number.isFinite(amt)||amt<0||amt>100000||Math.round(amt)!==amt){
+    toast("Pon una cantidad válida en pesos, sin centavos. Ej. 10 o 20.");return;
+  }
+  const reason=$("extra-reason-"+id).value.trim().slice(0,60);
+  const token=await ensureOwnerToken();
+  if(!token){toast("Tu sesión venció. Entra otra vez con tu correo y contraseña.");return}
+  const m=resvMoney(r);
+  const total=m.base!==null?m.base+m.extrasTotal+amt:null;
+  const priceTxt=total!==null?money(total):r.price;
+  const details=storedDetails({base:m.base,extras:[],extrasTotal:m.extrasTotal,
+    detalles:m.userDetails,totalNum:total},amt,reason,total)
+    .replace("Extras: "+money(m.extrasTotal),m.extrasTxt?("Extras: "+m.extrasTxt):"Extras: "+money(m.extrasTotal));
+  const now=new Date().toISOString();
+  const allFields={price:{stringValue:String(priceTxt).slice(0,40)},
+    details:{stringValue:details.slice(0,300)},
+    ownerExtra:{integerValue:String(amt)},
+    ownerExtraReason:{stringValue:reason},
+    totalPrice:{integerValue:String(total===null?-1:total)},
+    updatedAt:{stringValue:now}};
+  const patch=async(fields,tok)=>{
+    const mask=Object.keys(fields).map(k=>"updateMask.fieldPaths="+k).join("&");
+    return fsRequest("PATCH","/reservations/"+encodeURIComponent(id)+"?"+mask,{fields},"Bearer "+tok);
+  };
+  let resp=await patch(allFields,token),effToken=token;
+  if(resp.status===403){
+    // Reglas actuales sin campos nuevos: el cargo va en price+details.
+    const legacy={price:allFields.price,details:allFields.details,updatedAt:allFields.updatedAt};
+    resp=await patch(legacy,token);
+    if(resp.status===401||resp.status===403){
+      const a=ownerAuth();if(a){a.expiresAt=0;store("ownerAuth",a)}
+      const t2=await ensureOwnerToken();
+      if(t2){effToken=t2;resp=await patch(legacy,t2)}
+    }
+  }
+  if(resp.status===200){
+    r.price=priceTxt;r.details=details.slice(0,300);
+    r.ownerExtra=amt;r.ownerExtraReason=reason;r.totalPrice=total;
+    renderReservations();
+    await syncStatusDoc(r,effToken);
+    toast(amt?("Cargo extra guardado: +"+money(amt)+(reason?" ("+reason+")":"")+
+      ". Total nuevo: "+priceTxt+". El cliente ya lo puede ver en Mis citas.")
+      :"Cargo extra quitado. Total: "+priceTxt+".");
+  }else if(resp.status===0){
+    toast("Sin conexión a internet. No se guardó el cargo; inténtalo otra vez.");
+  }else{
+    toast("No se pudo guardar el cargo extra (error "+resp.status+"). Inténtalo otra vez.");
+  }
+}
 
 /* --- Cuenta del cliente con Google (sin Facebook) ---
    La pagina de acceso alojada (auth-google.html) hace el inicio de
