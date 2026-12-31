@@ -165,7 +165,7 @@ nav button.on{color:#e11d63}nav button.on svg{stroke:#e11d63}nav button{position
     <div class="wdrops"><span style="background:linear-gradient(150deg,#00d4f5,#2563eb)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c3.4 4.3 6.2 7.9 6.2 11.2a6.2 6.2 0 1 1-12.4 0C5.8 10.9 8.6 7.3 12 3z"/></svg></span><span style="background:linear-gradient(150deg,#37c978,#0d9d6c)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c3.4 4.3 6.2 7.9 6.2 11.2a6.2 6.2 0 1 1-12.4 0C5.8 10.9 8.6 7.3 12 3z"/></svg></span><span style="background:linear-gradient(150deg,#ffb800,#ff7a1a)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c3.4 4.3 6.2 7.9 6.2 11.2a6.2 6.2 0 1 1-12.4 0C5.8 10.9 8.6 7.3 12 3z"/></svg></span><span style="background:linear-gradient(150deg,#ff2e63,#c2185b)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c3.4 4.3 6.2 7.9 6.2 11.2a6.2 6.2 0 1 1-12.4 0C5.8 10.9 8.6 7.3 12 3z"/></svg></span><span style="background:linear-gradient(150deg,#a855f7,#6d28d9)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c3.4 4.3 6.2 7.9 6.2 11.2a6.2 6.2 0 1 1-12.4 0C5.8 10.9 8.6 7.3 12 3z"/></svg></span><span style="background:linear-gradient(150deg,#ffd54d,#ff7a1a)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c3.4 4.3 6.2 7.9 6.2 11.2a6.2 6.2 0 1 1-12.4 0C5.8 10.9 8.6 7.3 12 3z"/></svg></span></div>
     <div class="wcard">
       <button class="btn google" onclick="googleSignIn()"><span id="welcome-g"></span>Entrar con Google</button>
-      <p style="margin:14px 0 0">Junta 5 gotitas y tu sexto lavado es gratis.</p>
+      <p style="margin:14px 0 0">Junta 5 gotitas y gana tu premio: <b class="prize-name">Lavado gratis</b>.</p>
       <p id="welcome-msg" role="alert"></p>
       <button class="wguest" onclick="welcomeGuest()">Entrar como invitado por ahora</button>
     </div>
@@ -193,14 +193,14 @@ nav button.on{color:#e11d63}nav button.on svg{stroke:#e11d63}nav button{position
   <div class="hero">
     <div class="k">BIENVENIDO A BENITO</div>
     <h2>Un lavado.<br>Otro brillo.</h2>
-    <p>Elige tu lavado, aparta tu horario desde la app y junta sellos para tu sexto lavado gratis.</p>
+    <p>Elige tu lavado, aparta tu horario desde la app y junta sellos para ganar: <span class="prize-name">Lavado gratis</span>.</p>
     <button class="btn" onclick="go('servicios')">Reservar tu cita</button>
   </div>
   <div class="row"><h2 class="sec">Servicios principales</h2><button class="link" onclick="go('servicios')">Ver todos ›</button></div>
   <div id="home-svcs"></div>
   <div class="card" onclick="go('lealtad')" style="cursor:pointer">
-    <h3>Tu sexto lavado es gratis</h3>
-    <p class="sub" style="margin:0">Junta 5 sellos en tu tarjeta de lealtad y el sexto lavado va por la casa. Toca para ver tu tarjeta.</p>
+    <h3>Tu premio: <span class="prize-name">Lavado gratis</span></h3>
+    <p class="sub" style="margin:0">Junta 5 sellos en tu tarjeta de lealtad y gana tu premio. Toca para ver tu tarjeta.</p>
   </div>
   <div class="card">
     <h3>Visítanos</h3>
@@ -274,7 +274,7 @@ nav button.on{color:#e11d63}nav button.on svg{stroke:#e11d63}nav button{position
 <!-- LEALTAD -->
 <section id="s-lealtad" class="screen">
   <h2 class="big">Tarjetas</h2>
-  <p class="sub">Junta 5 sellos y tu sexto lavado es gratis. Muestra tu código en el negocio para que te agreguen tus sellos.</p>
+  <p class="sub">Junta 5 sellos y gana tu premio: <b class="prize-name">Lavado gratis</b>. Muestra tu código en el negocio para que te agreguen tus sellos.</p>
   <div class="card">
     <label style="margin-top:0">Tu nombre</label>
     <input id="p-nombre" placeholder="Escribe tu nombre" onchange="saveProfile()">
@@ -296,7 +296,7 @@ nav button.on{color:#e11d63}nav button.on svg{stroke:#e11d63}nav button{position
     <div><b>Premium + motor + encerada</b><br>2 sellos por lavado completado</div>
     <div><b>Lavado de moto básico y cuatrimoto</b><br>1 sello por lavado completado</div>
     <div><b>Lavado de moto premium</b><br>2 sellos por lavado completado</div>
-    <div>Al juntar 5 sellos, tu sexto lavado es gratis.</div>
+    <div>Al juntar 5 sellos, ganas tu premio: <b class="prize-name">Lavado gratis</b>.</div>
   </div>
   <div class="card" id="account-card"></div>
   <button class="btn dark" onclick="adminOpen()">Panel del dueño</button>
@@ -379,7 +379,7 @@ nav button.on{color:#e11d63}nav button.on svg{stroke:#e11d63}nav button{position
         <button class="btn ghost small" onclick="adminStamps(-1)">−1 corregir</button>
       </div>
       <div style="height:10px"></div>
-      <button class="btn small" onclick="adminRedeem()">Canjear sexto lavado gratis</button>
+      <button class="btn small" onclick="adminRedeem()">Canjear premio de lealtad</button>
       <p class="sub" style="margin:10px 0 0">Los sellos se guardan en la nube y se reflejan en el teléfono del cliente cuando abra Lealtad (se actualiza solo cada 15 segundos con la pantalla abierta).</p>
     </div>
     <div class="card">
@@ -400,6 +400,13 @@ nav button.on{color:#e11d63}nav button.on svg{stroke:#e11d63}nav button{position
         <textarea id="promo-input" rows="2" maxlength="200" placeholder="Ej. Martes de moto premium $100"></textarea>
         <div style="height:10px"></div>
         <button class="btn ghost small" onclick="savePromo()">Guardar promoción</button>
+        <label>Premio al completar los 5 sellos</label>
+        <select id="prize-select" onchange="prizeSelectChange()"></select>
+        <div style="height:10px"></div>
+        <input id="prize-custom" maxlength="80" placeholder="Escribe el premio (ej. Tratamiento de piel)" style="display:none">
+        <div style="height:10px"></div>
+        <button class="btn ghost small" onclick="savePrize()">Guardar premio</button>
+        <p class="sub" style="margin:8px 0 0">El cliente lo verá en Lealtad en vez del sexto lavado gratis fijo. Puedes elegir lavado gratis, tratamiento, lavada de motor, cualquier servicio o escribir otro premio.</p>
         <div class="filters" id="resv-filters"></div>
         <div id="resv-list"><p class="sub" style="margin:0">Cargando reservas…</p></div>
       </div>
@@ -498,7 +505,7 @@ function go(t){
   $("s-"+t).classList.add("on");
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
   window.scrollTo(0,0);
-  if(t==="lealtad"){renderCard();renderAccount();syncCard(false)}
+  if(t==="lealtad"){renderCard();renderAccount();syncCard(false);loadPrize()}
   if(t==="citas")armDateMin();
   if(t==="mas")renderHistory();
 }
@@ -552,6 +559,7 @@ function renderServices(){
     <div class="price">desde ${money(s.sizes[0][1])} ›</div></div>`).join("");
   rebuildServicioOptions();
   $("admin-svc").innerHTML=SERVICES.map(s=>`<option value="${s.id}">${s.name}${s.stamps?" · "+s.stamps+" sello(s)":""}</option>`).join("");
+  renderPrizeOptions();
   updPrecio();
 }
 function pickSize(id,i){selSize[id]=i;renderServices()}
@@ -924,12 +932,88 @@ async function refreshMyResv(manual){
 }
 /* Promocion de Inicio: documento config/promo, lectura publica del texto,
    escritura solo del dueno. Vacio = banner oculto. */
+/* Premio de lealtad configurable por el dueno (v1.14): lavado gratis,
+   tratamiento, lavada de motor, cualquier servicio o texto libre.
+   Se guarda en config/loyalty y de respaldo codificado en la promo,
+   para que funcione con las reglas actuales de Firestore. */
+let LOYALTY_PRIZE="Lavado gratis";
+let currentPromoText="";
+function renderPrize(){
+  document.querySelectorAll(".prize-name").forEach(e=>e.textContent=LOYALTY_PRIZE);
+  const sel=$("prize-select");
+  if(sel&&document.activeElement!==sel&&document.activeElement!==$("prize-custom")){
+    const opts=[...sel.options].map(o=>o.value);
+    if(opts.includes(LOYALTY_PRIZE)){sel.value=LOYALTY_PRIZE;$("prize-custom").style.display="none"}
+    else{sel.value="__otro";$("prize-custom").style.display="block";$("prize-custom").value=LOYALTY_PRIZE}
+  }
+  if(typeof renderCard==="function")renderCard();
+}
+function renderPrizeOptions(){
+  const sel=$("prize-select");if(!sel)return;
+  const base=["Lavado gratis","Tratamiento","Lavada de motor"];
+  const svcs=SERVICES.map(x=>x.name).filter(n=>!base.includes(n));
+  sel.innerHTML=[...base,...svcs].map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("")+
+    `<option value="__otro">Otro premio (escribir)</option>`;
+  renderPrize();
+}
+function prizeSelectChange(){
+  $("prize-custom").style.display=$("prize-select").value==="__otro"?"block":"none";
+  if($("prize-select").value==="__otro")$("prize-custom").focus();
+}
+function parsePrizeMarker(text){
+  const m=String(text||"").match(/\n?\[Premio lealtad\]\s*(.+)$/);
+  return m?m[1].trim():"";
+}
+function stripPrizeMarker(text){
+  return String(text||"").replace(/\n?\[Premio lealtad\].*$/,"").trim();
+}
+async function loadPrize(){
+  const r=await fsRequest("GET","/config/loyalty");
+  if(r.status===200){
+    try{
+      const f=(JSON.parse(r.body)||{}).fields||{};
+      const prize=((f.prize&&f.prize.stringValue)||"").trim();
+      if(prize){LOYALTY_PRIZE=prize.slice(0,80);renderPrize();return}
+    }catch(e){}
+  }
+  // Respaldo: el premio codificado en la promocion (reglas actuales).
+  loadPromo();
+}
+async function savePrize(){
+  if(!adminOn)return;
+  const sel=$("prize-select").value;
+  const prize=(sel==="__otro"?$("prize-custom").value.trim():sel).slice(0,80);
+  if(!prize){toast("Escribe el premio de lealtad.");return}
+  const token=await ensureOwnerToken();
+  if(!token){toast("Tu sesión venció. Entra otra vez con tu correo y contraseña.");return}
+  const now=new Date().toISOString();
+  let ok=false;
+  const r=await fsRequest("PATCH","/config/loyalty",
+    {fields:{prize:{stringValue:prize},updatedAt:{stringValue:now}}},"Bearer "+token);
+  if(r.status===200)ok=true;
+  // Respaldo en la promo para reglas actuales (sin tocar el texto visible).
+  const marker="\n[Premio lealtad] "+prize;
+  const promoText=(currentPromoText||"").slice(0,Math.max(0,200-marker.length));
+  const r2=await fsRequest("PATCH","/config/promo",
+    {fields:{text:{stringValue:promoText+marker},updatedAt:{stringValue:now}}},"Bearer "+token);
+  if(r2.status===200)ok=true;
+  if(ok){
+    LOYALTY_PRIZE=prize;renderPrize();
+    toast("Premio guardado: "+prize+". Ya se ve en Lealtad para tus clientes.");
+  }else{
+    toast("No se pudo guardar el premio (error "+(r.status||r2.status)+"). Inténtalo otra vez.");
+  }
+}
 async function loadPromo(){
   const r=await fsRequest("GET","/config/promo");
   if(r.status!==200)return;
   try{
     const f=(JSON.parse(r.body)||{}).fields||{};
-    const text=((f.text&&f.text.stringValue)||"").trim();
+    const raw=((f.text&&f.text.stringValue)||"");
+    const prize=parsePrizeMarker(raw);
+    if(prize&&prize!==LOYALTY_PRIZE){LOYALTY_PRIZE=prize.slice(0,80);renderPrize()}
+    const text=stripPrizeMarker(raw);
+    currentPromoText=text;
     if(text){$("promo-text").textContent=text;$("promo-banner").style.display="block"}
     else $("promo-banner").style.display="none";
     if($("promo-input")&&document.activeElement!==$("promo-input"))$("promo-input").value=text;
@@ -1174,8 +1258,8 @@ function renderCard(){
   $("p-nombre").value=p.name||"";
   $("card-id").textContent=p.cardId;
   $("drops").innerHTML=dropsHtml(p.stamps);
-  $("stamps-txt").textContent=p.stamps>=5?"Tu sexto lavado es gratis. Muestra tu tarjeta en el negocio.":
-    `${p.stamps} de 5 sellos · te faltan ${5-p.stamps} para tu lavado gratis`;
+  $("stamps-txt").textContent=p.stamps>=5?("¡Ya ganaste tu premio: "+LOYALTY_PRIZE+"! Muestra tu tarjeta en el negocio."):
+    `${p.stamps} de 5 sellos · te faltan ${5-p.stamps} para tu premio: ${LOYALTY_PRIZE}`;
   try{
     const qr=qrcode(0,"M");qr.addData("BENITO-CARD:"+p.cardId);qr.make();
     $("qr").innerHTML=qr.createSvgTag({cellSize:5,margin:8,scalable:true});
@@ -1279,7 +1363,7 @@ function adminShowCard(){
     drops.style.display="none";return;
   }
   box.innerHTML=`Cliente: <b>${esc(adminTarget.name)||"sin nombre"}</b> · Tarjeta <b>${esc(adminTarget.cardId)}</b> · <b>${adminTarget.stamps} de 5 sello(s)</b>`+
-    (adminTarget.stamps>=5?"<br><b>Ya tiene su sexto lavado gratis.</b>":"");
+    (adminTarget.stamps>=5?"<br><b>Ya ganó su premio: "+esc(LOYALTY_PRIZE)+".</b>":"");
   drops.innerHTML=dropsHtml(adminTarget.stamps);drops.style.display="flex";
 }
 async function adminLookup(rawCode,retried){
@@ -1353,12 +1437,12 @@ function cardIdSafe(){return adminTarget?adminTarget.cardId:""}
 function adminRedeem(){
   adminApply(card=>{
       if(card.stamps<5)return{error:"Todavía no junta los 5 sellos (tiene "+card.stamps+")."};
-      card.stamps=0;card.redeemedCount=(card.redeemedCount|0)+1;card.lastService="Sexto lavado gratis";
+      card.stamps=0;card.redeemedCount=(card.redeemedCount|0)+1;card.lastService="Premio: "+LOYALTY_PRIZE;
     },
     ()=>{
-      addHistory("Sexto lavado gratis","Premio canjeado · tarjeta "+cardIdSafe());
+      addHistory("Premio de lealtad",LOYALTY_PRIZE+" canjeado · tarjeta "+cardIdSafe());
       if(adminTarget&&adminTarget.cardId===profile().cardId)scheduleReminder();
-      return "Sexto lavado gratis canjeado. Tarjeta reiniciada a 0 sellos.";
+      return "Premio canjeado ("+LOYALTY_PRIZE+"). Tarjeta reiniciada a 0 sellos.";
     });
 }
 /* Escaneo QR: cámara en vivo (getUserMedia + jsQR) y foto como respaldo */
@@ -1492,9 +1576,11 @@ async function savePromo(){
   if(!adminOn)return;
   const token=await ensureOwnerToken();
   if(!token){toast("Tu sesión venció. Entra otra vez con tu correo y contraseña.");return}
-  const text=$("promo-input").value.trim().slice(0,200);
+  const marker="\n[Premio lealtad] "+LOYALTY_PRIZE;
+  const text=$("promo-input").value.trim().slice(0,Math.max(0,200-marker.length));
+  currentPromoText=text;
   const r=await fsRequest("PATCH","/config/promo",
-    {fields:{text:{stringValue:text},updatedAt:{stringValue:new Date().toISOString()}}},
+    {fields:{text:{stringValue:text+marker},updatedAt:{stringValue:new Date().toISOString()}}},
     "Bearer "+token);
   if(r.status===200){toast(text?"Promoción guardada. Ya se ve en Inicio.":"Promoción ocultada.");loadPromo()}
   else if(r.status===403)toast("Firebase todavía no permite guardar la promoción. Falta publicar las reglas nuevas.");
@@ -2088,7 +2174,7 @@ if(p0.model)$("f-modelo").value=p0.model;
 if(p0.phone)$("f-telefono").value=fmtPhone(p0.phone);
 $("app-version").textContent=APP_VERSION;
 renderServices();renderCard();renderAccount();armDateMin();renderLocked();maybeWelcome();
-syncCard(false);loadPromo();renderMyResv();refreshMyResv(false);
+syncCard(false);loadPromo();loadPrize();renderMyResv();refreshMyResv(false);
 if(window.AndroidBridge&&AndroidBridge.consumeGoogleToken){
   const pendingToken=AndroidBridge.consumeGoogleToken();
   if(pendingToken)window.__googleToken(pendingToken);
