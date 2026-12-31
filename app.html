@@ -675,6 +675,11 @@ nav button.on svg{stroke:#7a5800;stroke-width:2.4}
         </div>
         <label>Promoción en Inicio (déjalo vacío para ocultarla)</label>
         <textarea id="promo-input" rows="2" maxlength="200" placeholder="Ej. Martes de moto premium $100"></textarea>
+        <div style="display:flex;gap:12px;align-items:end;margin-top:10px">
+          <div style="flex:1"><label>Color del recuadro</label><input type="color" id="promo-bg" value="#111111" oninput="promoColorPreview()" style="height:48px;padding:4px"></div>
+          <div style="flex:1"><label>Color de las letras</label><input type="color" id="promo-fg" value="#ffffff" oninput="promoColorPreview()" style="height:48px;padding:4px"></div>
+        </div>
+        <div id="promo-preview" style="margin-top:10px;padding:14px;border-radius:14px;background:#111111;color:#ffffff;border:2px solid #c9a227"><b>Promoción</b><div>Así se verá en Inicio</div></div>
         <div style="height:10px"></div>
         <button class="btn ghost small" onclick="savePromo()">Guardar promoción</button>
         <label>Premio al completar los 5 sellos</label>
@@ -1318,6 +1323,18 @@ async function refreshMyResv(manual){
 let LOYALTY_PRIZE="Lavado gratis";
 let prizeDirty=false; // el dueno ya eligio: ninguna carga tardia reinicia el selector
 let currentPromoText="";
+let currentPromoBg="#111111",currentPromoFg="#ffffff",promoColorDirty=false;
+
+function validColor(c,d){return /^#[0-9a-fA-F]{6}$/.test(c||"")?c:d}
+function parsePromoColors(text){const m=String(text||"").match(/\[Promo colores\]\s*(#[0-9a-fA-F]{6})\s+(#[0-9a-fA-F]{6})/);return m?[m[1],m[2]]:null}
+function stripPromoColors(text){return String(text||"").replace(/\n?\[Promo colores\].*?(?=\n\[Premio lealtad\]|$)/,"").trim()}
+function applyPromoColors(bg,fg){
+ currentPromoBg=validColor(bg,"#111111");currentPromoFg=validColor(fg,"#ffffff");
+ const b=$("promo-banner");if(b){b.style.background=currentPromoBg;b.style.color=currentPromoFg;b.style.borderColor=currentPromoFg}
+ const pv=$("promo-preview");if(pv){pv.style.background=currentPromoBg;pv.style.color=currentPromoFg;pv.style.borderColor=currentPromoFg}
+ if(!promoColorDirty){if($("promo-bg"))$("promo-bg").value=currentPromoBg;if($("promo-fg"))$("promo-fg").value=currentPromoFg}
+}
+function promoColorPreview(){promoColorDirty=true;applyPromoColors($("promo-bg").value,$("promo-fg").value)}
 function renderPrize(){
   document.querySelectorAll(".prize-name").forEach(e=>e.textContent=LOYALTY_PRIZE);
   const sel=$("prize-select");
@@ -1363,7 +1380,7 @@ function parsePrizeMarker(text){
   return m?m[1].trim():"";
 }
 function stripPrizeMarker(text){
-  return String(text||"").replace(/\n?\[Premio lealtad\].*$/,"").trim();
+  return stripPromoColors(String(text||"").replace(/\n?\[Premio lealtad\].*$/,""));
 }
 async function loadPrize(){
   const r=await fsRequest("GET","/config/loyalty");
@@ -1390,7 +1407,7 @@ async function savePrize(){
   let promoText=currentPromoText||"";
   const g=await fsRequest("GET","/config/promo");
   if(g.status===200){try{const gf=(JSON.parse(g.body)||{}).fields||{};promoText=stripPrizeMarker((gf.text&&gf.text.stringValue)||"")}catch(e){}}
-  const marker="\n[Premio lealtad] "+prize;
+  const marker="\n[Promo colores] "+currentPromoBg+" "+currentPromoFg+"\n[Premio lealtad] "+prize;
   promoText=promoText.slice(0,Math.max(0,200-marker.length));
   const masks="updateMask.fieldPaths=text&updateMask.fieldPaths=updatedAt";
   const r2=await fsRequest("PATCH","/config/promo?"+masks,
@@ -1419,7 +1436,7 @@ async function loadPromo(){
   try{
     const f=(JSON.parse(r.body)||{}).fields||{};
     const raw=((f.text&&f.text.stringValue)||"");
-    const prize=parsePrizeMarker(raw);
+    const prize=parsePrizeMarker(raw);const pc=parsePromoColors(raw);if(pc)applyPromoColors(pc[0],pc[1]);
     if(prize&&prize!==LOYALTY_PRIZE){LOYALTY_PRIZE=prize.slice(0,80);renderPrize()}
     const text=stripPrizeMarker(raw);
     currentPromoText=text;
@@ -2002,13 +2019,14 @@ async function savePromo(){
   if(!adminOn)return;
   const token=await ensureOwnerToken();
   if(!token){toast("Tu sesión venció. Entra otra vez con tu correo y contraseña.");return}
-  const marker="\n[Premio lealtad] "+LOYALTY_PRIZE;
+  applyPromoColors($("promo-bg").value,$("promo-fg").value);
+  const marker="\n[Promo colores] "+currentPromoBg+" "+currentPromoFg+"\n[Premio lealtad] "+LOYALTY_PRIZE;
   const text=$("promo-input").value.trim().slice(0,Math.max(0,200-marker.length));
   currentPromoText=text;
   const r=await fsRequest("PATCH","/config/promo",
     {fields:{text:{stringValue:text+marker},updatedAt:{stringValue:new Date().toISOString()}}},
     "Bearer "+token);
-  if(r.status===200){toast(text?"Promoción guardada. Ya se ve en Inicio.":"Promoción ocultada.");loadPromo()}
+  if(r.status===200){promoColorDirty=false;toast(text?"Promoción guardada. Ya se ve en Inicio.":"Promoción ocultada.");loadPromo()}
   else if(r.status===403)toast("Firebase todavía no permite guardar la promoción. Falta publicar las reglas nuevas.");
   else toast("No se pudo guardar la promoción (error "+r.status+").");
 }
