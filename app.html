@@ -107,6 +107,7 @@ nav button.on{color:#e11d63}nav button.on svg{stroke:#e11d63}nav button{position
 .check input{width:26px;height:26px;accent-color:var(--pink);flex:none;padding:0}
 .extra-edit{border-top:1px solid var(--line);margin-top:12px;padding-top:4px}
 .extra-edit .btnrow input{flex:1 1 40%;padding:11px}
+.alertbox{background:#fff4e0;border:1.5px solid #ffb020;border-radius:12px;padding:12px 14px;margin:10px 0;font-size:14px;line-height:1.5;color:#6b4a00}
 .hist{font-size:14px;color:#33465e;line-height:1.55}
 .hist div{padding:11px 0;border-bottom:1px solid var(--line)}
 .hist div:last-child{border-bottom:0}
@@ -263,6 +264,7 @@ nav button.on{color:#e11d63}nav button.on svg{stroke:#e11d63}nav button{position
   <div class="card" id="my-resv-card" style="display:none">
     <h3>Mis citas</h3>
     <p class="sub" style="margin:0 0 10px">Aquí ves el estado de las citas que pediste desde este teléfono.</p>
+    <div id="price-alert"></div>
     <div id="my-resv-list"></div>
     <div style="height:10px"></div>
     <button class="btn ghost small" onclick="refreshMyResv(true)">Actualizar estado</button>
@@ -834,30 +836,58 @@ async function guardarReserva(d){
         service:{stringValue:d.servicio.slice(0,80)},date:{stringValue:d.fecha},
         time:{stringValue:d.hora},price:{stringValue:String(d.precio).slice(0,40)},
         breakdown:{stringValue:String(d.desglose||"").slice(0,300)},
+        ownerExtra:{integerValue:"0"},ownerExtraReason:{stringValue:""},
         createdAt:{stringValue:now},updatedAt:{stringValue:now}};
       let sr=await fsRequest("POST","/reservationStatus?documentId="+encodeURIComponent(folio),{fields:st});
       if(sr.status===403){
         const legacy=Object.assign({},st);delete legacy.price;delete legacy.breakdown;
+        delete legacy.ownerExtra;delete legacy.ownerExtraReason;
         legacy.service={stringValue:(d.servicio+" · Total "+d.precio).slice(0,80)};
         await fsRequest("POST","/reservationStatus?documentId="+encodeURIComponent(folio),{fields:legacy});
       }
     })();
     const mine=store("myResv")||[];
     mine.unshift({folio,service:d.servicio,date:d.fecha,time:d.hora,status:"pendiente",
-      price:d.precio,breakdown:d.desglose||""});
-    store("myResv",mine.slice(0,10));renderMyResv();
+      price:d.precio,breakdown:d.desglose||"",ownerExtra:0,ownerExtraReason:""});
+    store("myResv",mine.slice(0,10));renderMyResv();syncPriceAlerts();
+    if(window.AndroidBridge&&AndroidBridge.requestNotificationPermission)
+      AndroidBridge.requestNotificationPermission();
   }
   return{ok:r.status===200,folio,status:r.status};
 }
 /* Mis citas: el cliente ve el estado con su folio guardado en su telefono. */
 const MY_STATUS={pendiente:"Pendiente de confirmación",confirmada:"Confirmada",
   terminada:"Terminada",cancelada:"Cancelada"};
+/* Alerta de ajuste de precio (v1.14): si el dueno suma un cargo extra
+   (carro sucio, defecto u otro motivo), el cliente lo ve en Mis citas
+   y, en Android, recibe notificacion local al detectarse el cambio. */
+function parseCargo(text){
+  const m=String(text||"").match(/Cargo extra \+\$([\d,]+)(?: \(([^)]*)\))?/);
+  return m?{amt:+m[1].replace(/,/g,""),reason:m[2]||""}:{amt:0,reason:""};
+}
+function priceAlertText(r){
+  if(!r||!r.ownerExtra)return"";
+  return "⚠️ El negocio ajustó el precio de tu cita: +"+money(r.ownerExtra)+
+    (r.ownerExtraReason?" por "+r.ownerExtraReason:"")+
+    (r.price?". Total nuevo: "+r.price:"")+".";
+}
+function syncPriceAlerts(){
+  const mine=store("myResv")||[];
+  if(window.AndroidBridge&&AndroidBridge.setPriceAlerts){
+    try{AndroidBridge.setPriceAlerts(JSON.stringify(mine.map(r=>({
+      folio:r.folio,ownerExtra:r.ownerExtra||0}))),FIREBASE_API_KEY,FIREBASE_PROJECT)}catch(e){}
+  }
+}
 function renderMyResv(){
   const mine=store("myResv")||[];
   $("my-resv-card").style.display=mine.length?"block":"none";
+  const alerted=mine.filter(r=>r.ownerExtra>0);
+  $("price-alert").innerHTML=alerted.map(r=>
+    `<div class="alertbox"><b>${esc(priceAlertText(r))}</b></div>`).join("");
   $("my-resv-list").innerHTML=mine.map(r=>
     `<div class="kv"><span>${esc(r.service)}<br>${esc(fmtFecha(r.date))} · ${esc(r.time)}<br>Folio ${esc(r.folio)}`+
     (r.breakdown?`<br>${esc(r.breakdown)}`:(r.price?`<br>Total ${esc(r.price)}`:""))+
+    (r.ownerExtra?`<br><b>${esc(priceAlertText(r))}</b>`:"")+
     `</span><b>${esc(MY_STATUS[r.status]||r.status)}</b></div>`).join("");
 }
 async function refreshMyResv(manual){
@@ -877,11 +907,19 @@ async function refreshMyResv(manual){
         if(bd&&bd!==r.breakdown){r.breakdown=bd;changed=true}
         const sv=f.service&&f.service.stringValue;
         if(sv&&sv!==r.service&&!bd){r.service=sv;changed=true}
+        let oe=f.ownerExtra?+f.ownerExtra.integerValue:null;
+        let oer=(f.ownerExtraReason&&f.ownerExtraReason.stringValue)||"";
+        if(oe===null){const pc=parseCargo(bd||sv||"");oe=pc.amt;oer=oer||pc.reason}
+        if(oe!==(r.ownerExtra||0)||oer!==(r.ownerExtraReason||"")){
+          const increased=oe>(r.ownerExtra||0);
+          r.ownerExtra=oe;r.ownerExtraReason=oer;changed=true;
+          if(increased)setTimeout(()=>toast(priceAlertText(r)),600);
+        }
       }catch(e){}
     }
   }
   if(changed)store("myResv",mine);
-  renderMyResv();
+  renderMyResv();syncPriceAlerts();
   if(manual)toast("Estado de tus citas actualizado.");
 }
 /* Promocion de Inicio: documento config/promo, lectura publica del texto,
@@ -1545,11 +1583,14 @@ async function syncStatusDoc(r,token){
     service:{stringValue:r.service},date:{stringValue:r.date},time:{stringValue:r.time},
     price:{stringValue:String(priceTxt).slice(0,40)},
     breakdown:{stringValue:String(m.breakdown||"").slice(0,300)},
+    ownerExtra:{integerValue:String(m.ownerExtra||0)},
+    ownerExtraReason:{stringValue:String(m.ownerReason||"").slice(0,60)},
     createdAt:{stringValue:r.createdAt||now},updatedAt:{stringValue:now}};
   const mask=Object.keys(fields).map(k=>"updateMask.fieldPaths="+k).join("&");
   let resp=await fsRequest("PATCH",base+"?"+mask,{fields},"Bearer "+token);
   if(resp.status===403){
     const legacy=Object.assign({},fields);delete legacy.price;delete legacy.breakdown;
+    delete legacy.ownerExtra;delete legacy.ownerExtraReason;
     legacy.service={stringValue:(r.service+" · "+(m.breakdown||("Total "+priceTxt))).slice(0,80)};
     const lmask=Object.keys(legacy).map(k=>"updateMask.fieldPaths="+k).join("&");
     resp=await fsRequest("PATCH",base+"?"+lmask,{fields:legacy},"Bearer "+token);
@@ -1635,10 +1676,17 @@ function renderReservations(){
         <label>Cargo extra (suciedad u otro)</label>
         <div class="btnrow">
           <input id="extra-amt-${esc(r.id)}" type="number" min="0" step="1" inputmode="numeric" placeholder="Cantidad $" value="${m.ownerExtra||""}">
-          <input id="extra-reason-${esc(r.id)}" placeholder="Motivo (opcional)" maxlength="60" value="${esc(m.ownerReason||"")}">
+          <select id="extra-reason-sel-${esc(r.id)}" style="flex:1 1 40%;padding:11px">
+            <option value="carro muy sucio" ${(!m.ownerReason||m.ownerReason.startsWith("carro muy sucio"))?"selected":""}>Carro muy sucio</option>
+            <option value="defecto" ${m.ownerReason.startsWith("defecto")?"selected":""}>Defecto</option>
+            <option value="otro" ${(m.ownerReason&&!m.ownerReason.startsWith("carro muy sucio")&&!m.ownerReason.startsWith("defecto"))?"selected":""}>Otro motivo</option>
+          </select>
+        </div>
+        <div class="btnrow">
+          <input id="extra-reason-${esc(r.id)}" placeholder="Detalle del motivo (opcional)" maxlength="60" value="${esc(m.ownerReason.replace(/^(carro muy sucio|defecto)(: )?/,""))}">
         </div>
         <div class="btnrow"><button class="btn ghost small" onclick="resvSetExtra('${esc(r.id)}')">Guardar cargo extra</button></div>
-        <p class="sub" style="margin:6px 0 0">Pon la cantidad que quieras sumar (ej. 10 o 20). Pon 0 para quitarlo. El cliente verá el total actualizado en Mis citas.</p>
+        <p class="sub" style="margin:6px 0 0">Pon la cantidad que quieras sumar (ej. 10 o 20) y el motivo. Pon 0 para quitarlo. Al cliente le saldrá una alerta de que se le subió el precio por ese motivo, con el total nuevo en Mis citas.</p>
       </div>`:""}
       <div class="btnrow">
         <button class="btn small" onclick="resvWhats('${esc(r.id)}')">WhatsApp</button>
@@ -1762,7 +1810,13 @@ async function resvSetExtra(id){
   if(!Number.isFinite(amt)||amt<0||amt>100000||Math.round(amt)!==amt){
     toast("Pon una cantidad válida en pesos, sin centavos. Ej. 10 o 20.");return;
   }
-  const reason=$("extra-reason-"+id).value.trim().slice(0,60);
+  const reasonSel=$("extra-reason-sel-"+id).value;
+  const reasonTxt=$("extra-reason-"+id).value.trim();
+  if(amt>0&&reasonSel==="otro"&&!reasonTxt){
+    toast("Escribe el motivo del cargo extra.");return;
+  }
+  const reason=(amt===0?"":(reasonSel==="otro"?reasonTxt:
+    reasonSel+(reasonTxt?": "+reasonTxt:""))).slice(0,60);
   const token=await ensureOwnerToken();
   if(!token){toast("Tu sesión venció. Entra otra vez con tu correo y contraseña.");return}
   const m=resvMoney(r);
@@ -1798,8 +1852,8 @@ async function resvSetExtra(id){
     r.ownerExtra=amt;r.ownerExtraReason=reason;r.totalPrice=total;
     renderReservations();
     await syncStatusDoc(r,effToken);
-    toast(amt?("Cargo extra guardado: +"+money(amt)+(reason?" ("+reason+")":"")+
-      ". Total nuevo: "+priceTxt+". El cliente ya lo puede ver en Mis citas.")
+    toast(amt?("Cargo extra guardado: +"+money(amt)+(reason?" por "+reason:"")+
+      ". Total nuevo: "+priceTxt+". Al cliente le saldrá la alerta en Mis citas y notificación en Android.")
       :"Cargo extra quitado. Total: "+priceTxt+".");
   }else if(resp.status===0){
     toast("Sin conexión a internet. No se guardó el cargo; inténtalo otra vez.");
