@@ -12,6 +12,7 @@ text-align:center;box-shadow:0 8px 24px -12px rgba(10,21,38,.18)}
 h1{font-size:21px;margin:0 0 8px} p{color:#5c6d84;line-height:1.55;font-size:15px}
 button{width:100%;border:1.5px solid #ccd8e8;background:#fff;border-radius:14px;padding:15px;
 font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
+#back{display:none;background:#0b7ea4;border-color:#0b7ea4;color:#fff;margin-top:12px}
 #msg{min-height:22px}
 </style>
 </head>
@@ -20,6 +21,7 @@ font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
   <h1>Benito Car Wash</h1>
   <p>Entra con tu cuenta de Google para ligar tu tarjeta de sellos y tus citas a tu cuenta.</p>
   <button id="btn">Entrar con Google</button>
+  <button id="back">Volver a la app</button>
   <p id="msg"></p>
 </div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -31,23 +33,46 @@ firebase.initializeApp({
   projectId: "car-wash-detailing-benito"
 });
 var msg = document.getElementById("msg");
+var btn = document.getElementById("btn");
+var back = document.getElementById("back");
+var done = false;
 function backToApp(user) {
+  if (done) return;
   user.getIdToken().then(function (idToken) {
-    msg.textContent = "Listo, regresando a la app…";
-    location.href = "benitocarwash://auth?idToken=" + encodeURIComponent(idToken);
+    done = true;
+    var url = "benitocarwash://auth?idToken=" + encodeURIComponent(idToken);
+    msg.textContent = "Listo, ya entraste. Toca Volver a la app.";
+    btn.style.display = "none";
+    back.style.display = "block";
+    back.onclick = function () { location.href = url; };
+    location.href = url;
   }).catch(function () {
     msg.textContent = "No se pudo completar el acceso. Inténtalo otra vez.";
   });
 }
+function fail(e) {
+  var code = (e && e.code) || "";
+  if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+    msg.textContent = "Se cerró la ventana de Google. Toca Entrar con Google otra vez.";
+  } else if (code === "auth/popup-blocked") {
+    msg.textContent = "Abriendo Google…";
+    firebase.auth().signInWithRedirect(new firebase.auth.GoogleAuthProvider());
+  } else {
+    msg.textContent = "No se pudo completar el acceso. Inténtalo otra vez.";
+  }
+}
 firebase.auth().getRedirectResult().then(function (result) {
   if (result && result.user) backToApp(result.user);
-}).catch(function () {
-  msg.textContent = "No se pudo completar el acceso. Inténtalo otra vez.";
+}).catch(fail);
+firebase.auth().onAuthStateChanged(function (user) {
+  if (user) backToApp(user);
 });
-document.getElementById("btn").onclick = function () {
+btn.onclick = function () {
   msg.textContent = "Abriendo Google…";
   var provider = new firebase.auth.GoogleAuthProvider();
-  firebase.auth().signInWithRedirect(provider);
+  firebase.auth().signInWithPopup(provider).then(function (result) {
+    if (result && result.user) backToApp(result.user);
+  }).catch(fail);
 };
 </script>
 </body>
