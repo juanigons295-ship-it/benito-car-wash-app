@@ -250,7 +250,7 @@ nav button.on{color:#e11d63}nav button.on svg{stroke:#e11d63}nav button{position
     </div>
     <label>Modelo del vehículo</label><input id="f-modelo" placeholder="Ej. Nissan Versa 2020">
     <label>Fecha preferida</label><input id="f-fecha" type="date" onchange="checkSlot()">
-    <label>Hora preferida</label><input id="f-hora" type="time" onchange="checkSlot()">
+    <label>Hora preferida</label><input id="f-hora" type="time" step="1800" onchange="checkSlot()"><p class="sub" style="margin:6px 0 0">Cada servicio dura 1 hora aprox.: si hay cita a las 10:00, no se puede agendar a las 10:30.</p>
     <p class="sub" id="slot-status" style="margin:6px 0 0"></p>
     <label>Detalles (opcional)</label><textarea id="f-detalles" rows="2" placeholder="Algo que debamos saber de tu auto"></textarea>
     <div style="height:16px"></div>
@@ -749,6 +749,8 @@ function scheduleCheck(fecha,hora){
     error:"Los martes el negocio está cerrado. Elige otro día, por favor."};
   if(!hora)return{kind:"normal",sch};
   const [h,m]=String(hora).split(":").map(Number),mins=h*60+m;
+  if(m!==0&&m!==30)return{kind:"fuera",sch,
+    error:"Elige una hora en punto o y media (ej. 10:00 o 10:30). Cada servicio dura 1 hora."};
   if(mins<sch.open*60)return{kind:"especial",sch,
     msg:"Horario especial: es antes de la apertura ("+(sch.open===8?"8:00 a.m.":"10:00 a.m.")+"). Tu solicitud le llegará al dueño y no quedará confirmada hasta que él la apruebe."};
   if(mins>=sch.close*60)return{kind:"fuera",sch,
@@ -833,6 +835,16 @@ function citaMsg(d,folio){
 /* Guarda la reserva en Firestore (colección reservations). Si falla,
    la cita igual se manda por WhatsApp: nunca se bloquea la solicitud. */
 function slotId(fecha,hora){return fecha+"_"+String(hora).replace(":","-")}
+/* Cada servicio dura ~1 hora: una cita a las 10:00 aparta 10:00 y
+   10:30, asi nadie agenda 10:30; a las 11:00 ya se puede. */
+function minsOf(hora){const[h,m]=String(hora).split(":").map(Number);return h*60+m}
+function fmtMins(mins){return String(Math.floor(mins/60)%24).padStart(2,"0")+":"+String(mins%60).padStart(2,"0")}
+function slotTimes(hora){return[hora,fmtMins(minsOf(hora)+30)]}
+async function slotTaken(fecha,hora){
+  const times=slotTimes(hora);
+  const rs=await Promise.all(times.map(t=>fsRequest("GET","/slots/"+encodeURIComponent(slotId(fecha,t)))));
+  return rs.some(r=>r.status===200);
+}
 /* Horarios ocupados: coleccion slots solo con fecha/hora (sin datos del
    cliente). Crear el documento es atomico: si ya existe, Firestore
    responde 409 y ese horario esta ocupado. */
@@ -844,10 +856,9 @@ async function checkSlot(){
   const schChk=scheduleCheck(fecha,hora);
   if(schChk.error){box.innerHTML="<b>"+esc(schChk.error)+"</b>";return}
   box.textContent="Revisando si ese horario está libre…";
-  const r=await fsRequest("GET","/slots/"+encodeURIComponent(slotId(fecha,hora)));
-  if(r.status===200)box.innerHTML="<b>Ese horario ya está ocupado.</b> Elige otra hora, por favor.";
-  else if(r.status===404)box.innerHTML=schChk.kind==="especial"?("<b>"+esc(schChk.msg)+"</b>"):"Ese horario está libre.";
-  else box.textContent="";
+  const taken=await slotTaken(fecha,hora);
+  if(taken)box.innerHTML="<b>Ese horario ya está ocupado.</b> Cada servicio dura 1 hora; elige otra hora, por favor.";
+  else box.innerHTML=schChk.kind==="especial"?("<b>"+esc(schChk.msg)+"</b>"):"Ese horario está libre.";
 }
 async function guardarReserva(d){
   const folio="R-"+Date.now().toString(36).toUpperCase()+
@@ -855,9 +866,12 @@ async function guardarReserva(d){
   const now=new Date().toISOString();
   // 1) Apartar el horario (si las reglas nuevas aun no estan publicadas,
   //    esto da 403 y la cita sigue como antes, sin bloquearse).
-  const slot=await fsRequest("POST","/slots?documentId="+encodeURIComponent(slotId(d.fecha,d.hora)),
-    {fields:{date:{stringValue:d.fecha},time:{stringValue:d.hora},createdAt:{stringValue:now}}});
-  if(slot.status===409)return{ok:false,taken:true,folio:"",status:409};
+  if(await slotTaken(d.fecha,d.hora))return{ok:false,taken:true,folio:"",status:409};
+  for(const t of slotTimes(d.hora)){
+    const slot=await fsRequest("POST","/slots?documentId="+encodeURIComponent(slotId(d.fecha,t)),
+      {fields:{date:{stringValue:d.fecha},time:{stringValue:t},createdAt:{stringValue:now}}});
+    if(slot.status===409)return{ok:false,taken:true,folio:"",status:409};
+  }
   const acct=clientAuth();
   const fields={
     cardId:{stringValue:profile().cardId},
@@ -1804,10 +1818,10 @@ async function backfillStatusDocs(token){
     const now=new Date().toISOString();
     syncStatusDoc(r,token);
     if(!["cancelada","terminada","rechazada"].includes(r.status))
-      fsRequest("PATCH","/slots/"+encodeURIComponent(slotId(r.date,r.time))+
+      slotTimes(r.time).forEach(t=>fsRequest("PATCH","/slots/"+encodeURIComponent(slotId(r.date,t))+
         "?updateMask.fieldPaths=date&updateMask.fieldPaths=time&updateMask.fieldPaths=createdAt",
-        {fields:{date:{stringValue:r.date},time:{stringValue:r.time},
-          createdAt:{stringValue:r.createdAt||now}}},"Bearer "+token);
+        {fields:{date:{stringValue:r.date},time:{stringValue:t},
+          createdAt:{stringValue:r.createdAt||now}}},"Bearer "+token));
   }
 }
 function setResvFilter(f){resvFilter=f;renderResvFilters();renderReservations()}
@@ -1957,14 +1971,13 @@ async function resvSetStatus(id,status){
     const now2=new Date().toISOString();
     syncStatusDoc(r,effToken);
     if(["cancelada","terminada","rechazada"].includes(status))
-      // Terminar o cancelar libera el horario: otro cliente puede
-      // apartar ese mismo dia y hora.
-      fsRequest("DELETE","/slots/"+encodeURIComponent(slotId(r.date,r.time)),null,"Bearer "+effToken);
+      // Terminar o cancelar libera la hora completa apartada.
+      slotTimes(r.time).forEach(t=>fsRequest("DELETE","/slots/"+encodeURIComponent(slotId(r.date,t)),null,"Bearer "+effToken));
     else
-      fsRequest("PATCH","/slots/"+encodeURIComponent(slotId(r.date,r.time))+
+      slotTimes(r.time).forEach(t=>fsRequest("PATCH","/slots/"+encodeURIComponent(slotId(r.date,t))+
         "?updateMask.fieldPaths=date&updateMask.fieldPaths=time&updateMask.fieldPaths=createdAt",
-        {fields:{date:{stringValue:r.date},time:{stringValue:r.time},
-          createdAt:{stringValue:r.createdAt||now2}}},"Bearer "+effToken);
+        {fields:{date:{stringValue:r.date},time:{stringValue:t},
+          createdAt:{stringValue:r.createdAt||now2}}},"Bearer "+effToken));
     toast("Reserva "+r.folio+": "+(RESV_STATUS[status]||status)+"."+
       (status==="terminada"?" Pasó a Servicios terminados y el horario quedó libre.":"")+
       (awardMsg?" "+awardMsg:""));
