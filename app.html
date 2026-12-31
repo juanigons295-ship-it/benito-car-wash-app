@@ -614,7 +614,7 @@ function curSel(){
   const s=SERVICES.find(x=>x.id===id);
   return {s,size:TIERED.includes(s.id)?$("f-tipo").value:s.sizes[+i][0],price:s.sizes[+i][1]};
 }
-/* Extras que el cliente puede agregar al agendar (v1.14). Los precios
+/* Extras que el cliente puede agregar al agendar (v1.15). Los precios
    base NO cambian. Hidratante de plasticos segun tamano: chico $30,
    mediano $35, grande/camioneta $40. Hidratante de piel: 4 asientos
    $80, 6 asientos $150. Solo para carros/camionetas. */
@@ -866,7 +866,7 @@ async function guardarReserva(d){
 /* Mis citas: el cliente ve el estado con su folio guardado en su telefono. */
 const MY_STATUS={pendiente:"Pendiente de confirmación",confirmada:"Confirmada",
   terminada:"Terminada",cancelada:"Cancelada"};
-/* Alerta de ajuste de precio (v1.14): si el dueno suma un cargo extra
+/* Alerta de ajuste de precio (v1.15): si el dueno suma un cargo extra
    (carro sucio, defecto u otro motivo), el cliente lo ve en Mis citas
    y, en Android, recibe notificacion local al detectarse el cambio. */
 function parseCargo(text){
@@ -921,7 +921,10 @@ async function refreshMyResv(manual){
         if(oe!==(r.ownerExtra||0)||oer!==(r.ownerExtraReason||"")){
           const increased=oe>(r.ownerExtra||0);
           r.ownerExtra=oe;r.ownerExtraReason=oer;changed=true;
-          if(increased)setTimeout(()=>toast(priceAlertText(r)),600);
+          if(increased)setTimeout(()=>{toast(priceAlertText(r));
+            if(window.AndroidBridge&&AndroidBridge.notifyPriceAlert){
+              try{AndroidBridge.requestNotificationPermission&&AndroidBridge.requestNotificationPermission();
+              AndroidBridge.notifyPriceAlert(r.ownerExtra,r.ownerExtraReason||"",r.price||"")}catch(e){}}},600);
         }
       }catch(e){}
     }
@@ -932,7 +935,7 @@ async function refreshMyResv(manual){
 }
 /* Promocion de Inicio: documento config/promo, lectura publica del texto,
    escritura solo del dueno. Vacio = banner oculto. */
-/* Premio de lealtad configurable por el dueno (v1.14): lavado gratis,
+/* Premio de lealtad configurable por el dueno (v1.15): lavado gratis,
    tratamiento, lavada de motor, cualquier servicio o texto libre.
    Se guarda en config/loyalty y de respaldo codificado en la promo,
    para que funcione con las reglas actuales de Firestore. */
@@ -1659,7 +1662,7 @@ function resvMoney(r){
     breakdown:breakdownFinal,userDetails:parsed?parsed.userDetails:(r.details||"")};
 }
 /* Estado publico para Mis citas: intenta campos price/breakdown
-   (reglas v1.14) y si las reglas aun no los conocen, codifica el total
+   (reglas v1.15) y si las reglas aun no los conocen, codifica el total
    en el campo service para que el cliente igual vea el total nuevo. */
 async function syncStatusDoc(r,token){
   const now=new Date().toISOString(),m=resvMoney(r);
@@ -1884,7 +1887,7 @@ async function resvSetStatus(id,status){
 }
 
 
-/* Cargo extra del dueno (v1.14): Carlos pone la cantidad libre que
+/* Cargo extra del dueno (v1.15): Carlos pone la cantidad libre que
    quiera sumar a una reserva ya hecha (ej. +$10/+$20 por suciedad),
    con motivo opcional. Reemplaza el cargo anterior (0 lo quita) y el
    cliente ve el desglose y total nuevo en Mis citas. */
@@ -1938,6 +1941,7 @@ async function resvSetExtra(id){
     r.ownerExtra=amt;r.ownerExtraReason=reason;r.totalPrice=total;
     renderReservations();
     await syncStatusDoc(r,effToken);
+    refreshMyResv(false);
     toast(amt?("Cargo extra guardado: +"+money(amt)+(reason?" por "+reason:"")+
       ". Total nuevo: "+priceTxt+". Al cliente le saldrá la alerta en Mis citas y notificación en Android.")
       :"Cargo extra quitado. Total: "+priceTxt+".");
@@ -2175,6 +2179,7 @@ if(p0.phone)$("f-telefono").value=fmtPhone(p0.phone);
 $("app-version").textContent=APP_VERSION;
 renderServices();renderCard();renderAccount();armDateMin();renderLocked();maybeWelcome();
 syncCard(false);loadPromo();loadPrize();renderMyResv();refreshMyResv(false);
+setInterval(()=>refreshMyResv(false),60000);
 if(window.AndroidBridge&&AndroidBridge.consumeGoogleToken){
   const pendingToken=AndroidBridge.consumeGoogleToken();
   if(pendingToken)window.__googleToken(pendingToken);
