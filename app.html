@@ -190,6 +190,10 @@ nav button.on{color:#e11d63}nav button.on svg{stroke:#e11d63}nav button{position
     <h3 style="margin:0 0 4px">Promoción</h3>
     <p id="promo-text" style="margin:0"></p>
   </div>
+  <div class="update-banner" id="open-status" style="display:block">
+    <h3 style="margin:0 0 4px" id="open-status-title">Horario</h3>
+    <p style="margin:0" id="open-status-text"></p>
+  </div>
   <div class="hero">
     <div class="k">BIENVENIDO A BENITO</div>
     <h2>Un lavado.<br>Otro brillo.</h2>
@@ -750,6 +754,32 @@ function scheduleCheck(fecha,hora){
   if(mins>=sch.close*60)return{kind:"fuera",sch,
     error:"Esa hora ya es después del cierre (6:00 p.m.). Elige una hora dentro del horario, por favor."};
   return{kind:"normal",sch};
+}
+/* Aviso ABIERTO/CERRADO en Inicio segun dia y hora (v1.16). */
+function renderOpenStatus(){
+  const box=$("open-status");if(!box)return;
+  const now=new Date(),sch=scheduleFor(todayStr());
+  const mins=now.getHours()*60+now.getMinutes();
+  const fmt=h=>h===8?"8:00 a.m.":h===10?"10:00 a.m.":"6:00 p.m.";
+  let open=false,detail="";
+  if(sch.closed){
+    detail="Hoy es martes, día de descanso. Abrimos mañana miércoles a las 10:00 a.m. Puedes agendar tu cita para otro día.";
+  }else if(mins<sch.open*60){
+    detail="Abrimos hoy a las "+fmt(sch.open)+" y cerramos a las 6:00 p.m. Si quieres venir más temprano, solicita un horario especial en Citas y el dueño lo aprueba.";
+  }else if(mins>=sch.close*60){
+    const tomorrow=new Date(now);tomorrow.setDate(now.getDate()+1);
+    const tStr=tomorrow.getFullYear()+"-"+String(tomorrow.getMonth()+1).padStart(2,"0")+"-"+String(tomorrow.getDate()).padStart(2,"0");
+    const tSch=scheduleFor(tStr);
+    detail=tSch.closed
+      ?"Cerramos a las 6:00 p.m. Mañana martes es día de descanso; abrimos el miércoles a las 10:00 a.m."
+      :"Cerramos a las 6:00 p.m. Abrimos mañana a las "+fmt(tSch.open)+". Puedes agendar tu cita desde la app.";
+  }else{
+    open=true;
+    detail="Hoy abrimos a las "+fmt(sch.open)+" y cerramos a las 6:00 p.m. ¡Te esperamos!";
+  }
+  box.style.background=open?"linear-gradient(130deg,#059669,#16a34a)":"linear-gradient(130deg,#b91c1c,#7f1d1d)";
+  $("open-status-title").textContent=open?"🟢 ABIERTO":"🔴 CERRADO";
+  $("open-status-text").textContent=detail;
 }
 function armDateMin(){const f=$("f-fecha");if(f)f.min=todayStr()}
 let citaGuardada=null; // null = sin intentar; {folio} = guardada; {folio:""} = solo WhatsApp
@@ -2225,6 +2255,7 @@ if(p0.name)$("f-nombre").value=p0.name;
 if(p0.model)$("f-modelo").value=p0.model;
 if(p0.phone)$("f-telefono").value=fmtPhone(p0.phone);
 $("app-version").textContent=APP_VERSION;
+renderOpenStatus();setInterval(renderOpenStatus,60000);
 renderServices();renderCard();renderAccount();armDateMin();renderLocked();maybeWelcome();
 syncCard(false);loadPromo();loadPrize();renderMyResv();refreshMyResv(false);
 setInterval(()=>refreshMyResv(false),60000);
