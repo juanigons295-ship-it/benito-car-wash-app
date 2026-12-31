@@ -34,7 +34,7 @@ padding:10px 12px;white-space:pre-line;word-break:break-word}
   <p class="help" id="help" style="display:none">Si al volver la app te pide Google otra vez, tu app es una versión vieja: toca <b>Descargar la app actualizada</b>, si pregunta toca <b>Descargar de todos modos</b>, abre la descarga e instala encima (tus sellos se conservan), y luego entra con Google.</p>
   <p id="msg">Preparando…</p>
   <div id="log"></div>
-  <div class="ver">Página de acceso · versión 4</div>
+  <div class="ver">Página de acceso · versión 5</div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -79,8 +79,28 @@ function fail(e,where){
   }
   btn.disabled=false;
 }
-log("Página versión 4 cargada.");
+log("Página versión 5 cargada.");
+var accion=(new URLSearchParams(location.search)).get("accion")||"";
+var suppressAuto=(accion==="cambiar"||accion==="cerrar");
+if(suppressAuto){
+  started=true;btn.disabled=true;
+  msg.textContent=accion==="cambiar"?"Cerrando la cuenta anterior…":"Cerrando tu sesión…";
+  log("Acción pedida desde la app: "+accion+". Cerrando sesión del navegador…");
+  firebase.auth().signOut().then(function(){
+    log("Sesión del navegador cerrada.");
+    if(accion==="cambiar"){
+      suppressAuto=false;btn.disabled=false;btn.textContent="Elegir otra cuenta de Google";
+      msg.textContent="Listo. Toca Elegir otra cuenta de Google y escoge la cuenta correcta.";
+    }else{
+      btn.style.display="none";alt.style.display="none";
+      msg.textContent="Sesión cerrada. Ya puedes volver a la app.";
+      back.style.display="block";
+      back.onclick=function(){location.href="benitocarwash://auth?cerrar=1";};
+    }
+  }).catch(function(e){fail(e,"cerrar sesión");btn.disabled=false;});
+}
 firebase.auth().onAuthStateChanged(function(user){
+  if(suppressAuto)return;
   if(user){log("Sesión encontrada.");backToApp(user);}
   else if(!started){msg.textContent="Toca Entrar con Google y elige tu cuenta.";log("Sin sesión todavía.");}
 });
