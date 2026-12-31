@@ -1007,11 +1007,12 @@ async function refreshMyResv(manual){
    Se guarda en config/loyalty y de respaldo codificado en la promo,
    para que funcione con las reglas actuales de Firestore. */
 let LOYALTY_PRIZE="Lavado gratis";
+let prizeDirty=false; // el dueno ya eligio: ninguna carga tardia reinicia el selector
 let currentPromoText="";
 function renderPrize(){
   document.querySelectorAll(".prize-name").forEach(e=>e.textContent=LOYALTY_PRIZE);
   const sel=$("prize-select");
-  if(sel&&document.activeElement!==sel&&document.activeElement!==$("prize-custom")){
+  if(sel&&!prizeDirty&&document.activeElement!==sel&&document.activeElement!==$("prize-custom")){
     const opts=[...sel.options].map(o=>o.value);
     if(opts.includes(LOYALTY_PRIZE)){sel.value=LOYALTY_PRIZE;$("prize-custom").style.display="none"}
     else{sel.value="__otro";$("prize-custom").style.display="block";$("prize-custom").value=LOYALTY_PRIZE}
@@ -1027,6 +1028,7 @@ function renderPrizeOptions(){
   renderPrize();
 }
 function prizeSelectChange(){
+  prizeDirty=true;
   $("prize-custom").style.display=$("prize-select").value==="__otro"?"block":"none";
   if($("prize-select").value==="__otro")$("prize-custom").focus();
 }
@@ -1050,29 +1052,40 @@ async function loadPrize(){
   loadPromo();
 }
 async function savePrize(){
-  if(!adminOn)return;
+  if(!adminOn){toast("Entra primero a tu panel de dueño.");return}
   const sel=$("prize-select").value;
   const prize=(sel==="__otro"?$("prize-custom").value.trim():sel).slice(0,80);
   if(!prize){toast("Escribe el premio de lealtad.");return}
   const token=await ensureOwnerToken();
   if(!token){toast("Tu sesión venció. Entra otra vez con tu correo y contraseña.");return}
+  toast("Guardando premio…");
   const now=new Date().toISOString();
-  let ok=false;
-  const r=await fsRequest("PATCH","/config/loyalty",
-    {fields:{prize:{stringValue:prize},updatedAt:{stringValue:now}}},"Bearer "+token);
-  if(r.status===200)ok=true;
-  // Respaldo en la promo para reglas actuales (sin tocar el texto visible).
+  // Traer la promo fresca para no pisar su texto visible.
+  let promoText=currentPromoText||"";
+  const g=await fsRequest("GET","/config/promo");
+  if(g.status===200){try{const gf=(JSON.parse(g.body)||{}).fields||{};promoText=stripPrizeMarker((gf.text&&gf.text.stringValue)||"")}catch(e){}}
   const marker="\n[Premio lealtad] "+prize;
-  const promoText=(currentPromoText||"").slice(0,Math.max(0,200-marker.length));
-  const r2=await fsRequest("PATCH","/config/promo",
+  promoText=promoText.slice(0,Math.max(0,200-marker.length));
+  const masks="updateMask.fieldPaths=text&updateMask.fieldPaths=updatedAt";
+  const r2=await fsRequest("PATCH","/config/promo?"+masks,
     {fields:{text:{stringValue:promoText+marker},updatedAt:{stringValue:now}}},"Bearer "+token);
-  if(r2.status===200)ok=true;
-  if(ok){
-    LOYALTY_PRIZE=prize;renderPrize();
-    toast("Premio guardado: "+prize+". Ya se ve en Lealtad para tus clientes.");
-  }else{
-    toast("No se pudo guardar el premio (error "+(r.status||r2.status)+"). Inténtalo otra vez.");
+  // config/loyalty solo si las reglas nuevas ya estan publicadas (extra).
+  fsRequest("PATCH","/config/loyalty?updateMask.fieldPaths=prize&updateMask.fieldPaths=updatedAt",
+    {fields:{prize:{stringValue:prize},updatedAt:{stringValue:now}}},"Bearer "+token);
+  if(r2.status!==200){
+    toast("No se pudo guardar el premio (error "+r2.status+"). Tu elección quedó puesta, inténtalo otra vez.");
+    return;
   }
+  // Verificar leyendo de vuelta lo que quedo en la nube.
+  const v=await fsRequest("GET","/config/promo");
+  let saved="";
+  if(v.status===200){try{const vf=(JSON.parse(v.body)||{}).fields||{};saved=parsePrizeMarker((vf.text&&vf.text.stringValue)||"")}catch(e){}}
+  if(saved!==prize){
+    toast("El premio no quedó guardado en la nube. Inténtalo otra vez.");
+    return;
+  }
+  currentPromoText=promoText;LOYALTY_PRIZE=prize;prizeDirty=false;renderPrize();
+  toast("Premio guardado: "+prize+". Ya se ve en Lealtad para tus clientes.");
 }
 async function loadPromo(){
   const r=await fsRequest("GET","/config/promo");
@@ -1420,7 +1433,7 @@ function enterPanel(){
   $("admin-lock").style.display="none";$("admin-panel").style.display="block";
   adminTarget=null;adminShowCard();
   renderResvSection();
-  loadReservations(false);loadPromo();
+  loadReservations(false);loadPromo();loadPrize();
 }
 function adminLock(){
   adminOn=false;adminStopScan();
