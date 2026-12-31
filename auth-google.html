@@ -34,7 +34,7 @@ padding:10px 12px;white-space:pre-line;word-break:break-word}
   <p class="help" id="help" style="display:none">Si al volver la app te pide Google otra vez, tu app es una versión vieja: toca <b>Descargar la app actualizada</b>, si pregunta toca <b>Descargar de todos modos</b>, abre la descarga e instala encima (tus sellos se conservan), y luego entra con Google.</p>
   <p id="msg">Preparando…</p>
   <div id="log"></div>
-  <div class="ver">Página de acceso · versión 6</div>
+  <div class="ver">Página de acceso · versión 7</div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -58,7 +58,8 @@ function backToApp(user){
     +"&email="+encodeURIComponent(user.email||"")
     +"&name="+encodeURIComponent(user.displayName||"");
   if(web){try{localStorage.setItem("benitoGooglePending",JSON.stringify({refreshToken:rt,uid:user.uid||"",email:user.email||"",name:user.displayName||""}));}catch(e){}
-    msg.textContent="Listo, ya entraste. Volviendo a la app…";btn.style.display="none";alt.style.display="none";
+    try{document.cookie="benitoClientAuth="+encodeURIComponent(JSON.stringify({uid:user.uid||"",email:user.email||"",name:user.displayName||"",refreshToken:rt}))+"; max-age="+(180*24*3600)+"; path="+location.pathname.replace(/[^/]*$/,"")+"; SameSite=Lax; Secure";}catch(e){}
+    msg.textContent="Listo, ya entraste. Volviendo a la app… En iPhone, ya adentro toca Compartir y Añadir a pantalla de inicio para que el icono abra con tu cuenta.";btn.style.display="none";alt.style.display="none";
     back.style.display="block";back.onclick=function(){location.href="app.html";};
     setTimeout(function(){location.href="app.html";},500);return;}
   msg.textContent="Listo, ya entraste. Toca Volver a la app.";
@@ -83,7 +84,7 @@ function fail(e,where){
   }
   btn.disabled=false;
 }
-log("Página versión 6 cargada.");
+log("Página versión 7 cargada.");
 var accion=(new URLSearchParams(location.search)).get("accion")||"";var web=(new URLSearchParams(location.search)).get("web")==="1";
 var suppressAuto=(accion==="cambiar"||accion==="cerrar");
 if(suppressAuto){

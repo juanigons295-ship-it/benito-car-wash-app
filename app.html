@@ -477,7 +477,7 @@ const APP_VERSION = "1.16";
 /* Entrar con Google (clientes): URL de la pagina de acceso alojada
    (auth-google.html). Vacia hasta que Carlos active Google en Firebase
    y se aloje la pagina; el boton avisa con claridad mientras tanto. */
-const GOOGLE_AUTH_URL = "auth-google.html?v=6&web=1";
+const GOOGLE_AUTH_URL = "auth-google.html?v=7&web=1";
 const UPDATE_API = "https://api.github.com/repos/juanigons295-ship-it/benito-car-wash-app/releases/latest";
 const UPDATE_DOWNLOAD = "https://github.com/juanigons295-ship-it/benito-car-wash-app/releases/latest/download/BenitoCarWash.apk";
 /* =================================================== */
@@ -2115,6 +2115,40 @@ async function resvSetExtra(id){
 const AUTH_IDP="https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=";
 function clientAuth(){return store("clientAuth")}
 const GOOGLE_G='<svg width="19" height="19" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/></svg>';
+
+/* iPhone: el icono de pantalla de inicio guarda su sesion aparte de
+   Safari, pero iOS copia las cookies al crear el icono. Guardamos la
+   sesion tambien en cookie para que, entrando con Google en Safari y
+   luego tocando Compartir > Anadir a pantalla de inicio, el icono ya
+   abra con la cuenta iniciada. */
+function authCookiePath(){return location.pathname.replace(/[^/]*$/,"")||"/"}
+function setAuthCookie(a){
+  try{
+    const v=encodeURIComponent(JSON.stringify({uid:a.uid,email:a.email||"",name:a.name||"",refreshToken:a.refreshToken||""}));
+    document.cookie="benitoClientAuth="+v+"; max-age="+(180*24*3600)+"; path="+authCookiePath()+"; SameSite=Lax; Secure";
+  }catch(e){}
+}
+function clearAuthCookie(){
+  try{document.cookie="benitoClientAuth=; max-age=0; path="+authCookiePath()+"; SameSite=Lax; Secure";}catch(e){}
+}
+function restoreAuthCookie(){
+  if(clientAuth())return;
+  try{
+    const m=document.cookie.match(/(?:^|;\s*)benitoClientAuth=([^;]*)/);
+    if(!m)return;
+    const a=JSON.parse(decodeURIComponent(m[1]));
+    if(a&&a.uid&&a.refreshToken){a.idToken="";a.expiresAt=0;store("clientAuth",a);store("welcomeSeen",true);}
+  }catch(e){}
+}
+function isIOSStandalone(){
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const standalone=navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
+  return ios&&standalone;
+}
+function isIOSBrowser(){
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  return ios&&!isIOSStandalone();
+}
 function renderAccount(){
   const box=$("account-card");if(!box)return;
   const a=clientAuth();
@@ -2130,7 +2164,8 @@ function renderAccount(){
   }else{
     box.innerHTML=`<h3>Tu cuenta</h3>
       <p class="sub" style="margin:0 0 14px">Entra con tu cuenta de Google para que tu tarjeta de gotitas sea solo tuya, nadie más pueda entrar a ella, y te siga si cambias de teléfono. Si prefieres, puedes seguir como invitado.</p>
-      <button class="btn google" onclick="googleSignIn()">${GOOGLE_G} Entrar con Google</button>`;
+      <button class="btn google" onclick="googleSignIn()">${GOOGLE_G} Entrar con Google</button>
+      ${isIOSStandalone()?'<p class="sub" style="margin:12px 0 0">En iPhone, Google se inicia en Safari: toca Entrar con Google, elige tu cuenta y, ya adentro en Safari, toca Compartir → Añadir a pantalla de inicio. El icono nuevo ya abrirá con tu cuenta.</p>':isIOSBrowser()?'<p class="sub" style="margin:12px 0 0">En iPhone entra primero con Google aquí en Safari y después toca Compartir → Añadir a pantalla de inicio, para que el icono abra con tu cuenta.</p>':''}`;
   }
 }
 function googleSignIn(){
@@ -2141,13 +2176,13 @@ function googleSignIn(){
   location.href=GOOGLE_AUTH_URL;
 }
 function googleSignOut(){
-  store("clientAuth",null);
+  store("clientAuth",null);clearAuthCookie();
   renderAccount();
   toast("Cerrando tu sesión de cliente… tu tarjeta sigue en este teléfono.");
   location.href=GOOGLE_AUTH_URL+"&accion=cerrar";
 }
 function googleChangeAccount(){
-  store("clientAuth",null);
+  store("clientAuth",null);clearAuthCookie();
   renderAccount();
   toast("Elige la otra cuenta de Google…");
   location.href=GOOGLE_AUTH_URL+"&accion=cambiar";
@@ -2241,7 +2276,7 @@ window.__googleToken=async function(payload){
   const a={uid,email,name,
     idToken:data.id_token,refreshToken:data.refresh_token||refreshToken,
     expiresAt:Date.now()+(parseInt(data.expires_in,10)||3600)*1000};
-  store("clientAuth",a);
+  store("clientAuth",a);setAuthCookie(a);
   store("welcomeSeen",true);
   const w=$("welcome");if(w)w.classList.remove("on");
   const p=profile();
@@ -2260,6 +2295,7 @@ window.__googleToken=async function(payload){
 function maybeWelcome(){
   const g=$("welcome-g");if(g&&typeof GOOGLE_G!=="undefined")g.innerHTML=GOOGLE_G;
   if(clientAuth()||ownerAuth()||store("welcomeSeen"))return;
+  if(isIOSStandalone()){const wm=$("welcome-msg");if(wm){wm.textContent="En iPhone, Google se inicia en Safari: toca Entrar con Google, elige tu cuenta y, ya adentro en Safari, toca Compartir → Añadir a pantalla de inicio. El icono nuevo ya abrirá con tu cuenta.";wm.style.display="block";wm.style.background="#ecfdf5";wm.style.color="#065f46";}}
   $("welcome").classList.add("on");
 }
 function welcomeGuest(){
@@ -2331,7 +2367,7 @@ if(p0.model)$("f-modelo").value=p0.model;
 if(p0.phone)$("f-telefono").value=fmtPhone(p0.phone);
 $("app-version").textContent=APP_VERSION;
 renderOpenStatus();setInterval(renderOpenStatus,60000);
-renderServices();renderCard();renderAccount();armDateMin();renderLocked();maybeWelcome();
+restoreAuthCookie();renderServices();renderCard();renderAccount();armDateMin();renderLocked();maybeWelcome();
 syncCard(false);loadPromo();loadPrize();renderMyResv();refreshMyResv(false);
 setInterval(()=>refreshMyResv(false),60000);
 if(window.AndroidBridge&&AndroidBridge.consumeGoogleToken){
